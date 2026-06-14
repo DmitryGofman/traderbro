@@ -1,0 +1,88 @@
+# Trading Rules Engine — the single source of truth for the discipline gate.
+#
+# Every rule is testable. The scorer and risk governor read this file, so
+# changing your trading rules means editing here, not editing code.
+#
+# severity:
+#   hard_fail -> trade is rejected outright, regardless of score
+#   warning   -> trade is allowed but flagged loudly
+#   note      -> informational only
+
+meta:
+  owner: traderbro
+  primary_instrument: NQ
+  smt_pair_instruments: [ES, YM]
+
+grades:
+  # Score thresholds (inclusive lower bound).
+  A: 85
+  B: 70
+  low: 50        # 50-69 = low quality, paper only
+  # below 50 = do not trade
+
+# Hard-fail conditions. If the corresponding flag in the setup matches,
+# the trade is rejected no matter how high it scored.
+hard_fails:
+  - name: news_not_checked
+    when_flag: news_checked
+    fail_when: false
+    message: "News was not checked before the trade."
+  - name: two_minute_only_entry
+    when_flag: entry_2m_only
+    fail_when: true
+    message: "Entry is based only on a 2M FVG with no higher-timeframe support."
+  - name: pre_ny_open_without_context
+    when_flag: before_ny_open
+    fail_when: true
+    requires_also_false: exceptional_context
+    message: "Trade is before NY open without exceptional context."
+  - name: forced_reentry
+    when_flag: entering_because_missed
+    fail_when: true
+    message: "You are entering because you missed the original move."
+  - name: already_played_out
+    when_flag: not_already_played_out
+    fail_when: false
+    message: "The move already reached the obvious liquidity target."
+  # risk_exceeds_allowed is enforced by the risk governor, not a flag here.
+
+# Scoring rubric — total 100 points. Each item maps a setup flag to points.
+# Sections are for display only; points are what matter.
+scoring:
+  context:        # 30 pts
+    htf_smt: 10
+    premium_discount_extreme: 5
+    liquidity_target_clear: 5
+    news_checked: 5
+    time_valid: 5
+  entry_quality:  # 30 pts
+    entry_5m_fvg_ifvg: 10
+    clean_displacement: 5
+    entry_not_late: 5
+    stop_logical: 5
+    target_liquidity_based: 5
+  alignment:      # 20 pts
+    smt_logic_clear: 5
+    direction_matches_smt: 5
+    no_opposite_smt_fill: 5
+    not_already_played_out: 5
+  personal_state: # 20 pts
+    calm: 5
+    not_rushing: 5
+    at_desk: 5
+    risk_matches_account: 5
+
+# Behavioral rules surfaced as warnings/notes during the gate.
+management:
+  avoid_fast_stop_to_breakeven: true   # problem #5
+  avoid_trailing_into_loss: true       # problem #6
+  target_liquidity_not_random_r: true  # problem #7
+  check_smt_fill_before_holding: true  # problem #8
+
+psychology:
+  no_phone_trades: true                # at_desk must be true
+  no_trade_if_rushed: true             # not_rushing must be true
+  no_trade_after_missing_original_move: true  # entering_because_missed hard fail
+
+# Mental states that block any live trade outright (risk governor enforces).
+blocking_mental_states: [rushed, distracted, tilted]

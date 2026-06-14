@@ -1,0 +1,35 @@
+{
+  "instrument": "MNQ",
+  "direction": "long",
+  "session": "NY open",
+  "stop_points": 30,
+  "buffer_usd": 1500,
+  "mental_state": "calm",
+
+  "htf_smt": true,
+  "premium_discount_extreme": true,
+  "liquidity_target_clear": true,
+  "news_checked": true,
+  "time_valid": true,
+
+  "entry_5m_fvg_ifvg": true,
+  "clean_displacement": true,
+  "entry_not_late": true,
+  "stop_logical": true,
+  "target_liquidity_based": true,
+
+  "smt_logic_clear": true,
+  "direction_matches_smt": true,
+  "no_opposite_smt_fill": true,
+  "not_already_played_out": true,
+
+  "calm": true,
+  "not_rushing": true,
+  "at_desk": true,
+  "risk_matches_account": true,
+
+  "entry_2m_only": false,
+  "before_ny_open": false,
+  "exceptional_context": false,
+  "entering_because_missed": false
+}

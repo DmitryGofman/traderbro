@@ -1,0 +1,27 @@
+# Risk governor tiers. The tier is chosen from the account's available
+# drawdown buffer (e.g. distance to Apex trailing threshold).
+#
+# max_risk_usd is the ceiling for an A-grade setup. Lower grades are
+# reduced per grade_multipliers below.
+tiers:
+  healthy:
+    # Buffer is comfortable.
+    min_buffer_usd: 1000
+    max_risk_usd: 100
+  medium:
+    min_buffer_usd: 500
+    max_risk_usd: 70
+  tight:
+    # Survival mode. Small size only.
+    min_buffer_usd: 0
+    max_risk_usd: 40
+
+# Applied to the tier's max_risk_usd based on setup grade.
+grade_multipliers:
+  A: 1.0
+  B: 0.5
+  low: 0.0   # paper only, no live risk
+  fail: 0.0
+
+# If True, a blocking mental state forces no live trade regardless of grade.
+block_on_bad_mental_state: true

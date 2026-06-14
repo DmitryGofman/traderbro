@@ -1,0 +1,21 @@
+# Dollar value per 1.00 point move, per contract.
+# Used by the risk governor to convert stop size (points) into dollar risk.
+instruments:
+  NQ:
+    point_value: 20.0
+    tick: 0.25
+  MNQ:
+    point_value: 2.0
+    tick: 0.25
+  ES:
+    point_value: 50.0
+    tick: 0.25
+  MES:
+    point_value: 5.0
+    tick: 0.25
+  YM:
+    point_value: 5.0
+    tick: 1.0
+  MYM:
+    point_value: 0.5
+    tick: 1.0

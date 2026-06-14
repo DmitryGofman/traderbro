@@ -1,0 +1,35 @@
+{
+  "instrument": "NQ",
+  "direction": "long",
+  "session": "pre-market",
+  "stop_points": 25,
+  "buffer_usd": 400,
+  "mental_state": "rushed",
+
+  "htf_smt": false,
+  "premium_discount_extreme": false,
+  "liquidity_target_clear": false,
+  "news_checked": false,
+  "time_valid": false,
+
+  "entry_5m_fvg_ifvg": false,
+  "clean_displacement": false,
+  "entry_not_late": false,
+  "stop_logical": true,
+  "target_liquidity_based": false,
+
+  "smt_logic_clear": false,
+  "direction_matches_smt": false,
+  "no_opposite_smt_fill": false,
+  "not_already_played_out": false,
+
+  "calm": false,
+  "not_rushing": false,
+  "at_desk": true,
+  "risk_matches_account": false,
+
+  "entry_2m_only": true,
+  "before_ny_open": true,
+  "exceptional_context": false,
+  "entering_because_missed": true
+}
