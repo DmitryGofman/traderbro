@@ -208,6 +208,12 @@
   .act-toggle.SELL { background: rgba(244,88,122,0.25); color: var(--red); }
   .add-exec { display: block; margin: 2px auto 6px; width: 52px; height: 34px; border-radius: 99px; background: var(--blue); color: #fff; font-size: 18px; border: none; cursor: pointer; }
   .preset-hint { font-size: 11.5px; color: var(--text-faint); margin-top: 5px; }
+  .xchips { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0; }
+  .xchip { font-family: var(--mono); font-size: 12px; font-weight: 700; padding: 5px 10px; border-radius: 8px; border: 1px solid; }
+  .chip-g { background: var(--teal-soft); color: var(--teal); border-color: rgba(45,212,191,0.4); }
+  .chip-a { background: var(--amber-soft); color: var(--amber); border-color: rgba(246,179,85,0.4); }
+  .chip-r { background: var(--red-soft); color: var(--red); border-color: rgba(244,88,122,0.4); }
+  .xthumb { width: 100%; max-height: 130px; object-fit: cover; border-radius: 11px; border: 1px solid var(--card-border); }
   .preset-hint b { color: var(--teal); font-family: var(--mono); font-weight: 600; }
 
   /* ---------- Tags input ---------- */
@@ -478,7 +484,10 @@
       <button data-tab="journal">Journal</button>
     </div>
     <div class="tabpane active" id="pane-general">
-      <div class="row2">
+      <button class="btn btn-ghost btn-block" id="tmImportBtn" style="margin-bottom:6px">📸 Import numbers from screenshot <span style="font-weight:400;color:var(--text-faint)">— chart or broker fills</span></button>
+      <input type="file" id="tmImportFile" accept="image/*" style="display:none">
+      <div id="tmExtractCard" style="display:none"></div>
+      <div class="row2" style="margin-top:8px">
         <div class="field"><label>Market</label>
           <select id="tmMarket"><option>FUTURES</option><option>STOCK</option><option>CRYPTO</option><option>FOREX</option></select>
         </div>
@@ -486,10 +495,13 @@
         </div>
       </div>
       <div class="preset-hint" id="tmPresetHint" style="margin:-6px 0 12px"></div>
-      <div class="row3">
+      <div class="row2">
         <div class="field"><label>Direction</label>
           <div class="seg" id="tmDir"><button data-v="LONG">Long</button><button data-v="SHORT">Short</button></div>
         </div>
+        <div class="field"><label>Entry (plan)</label><input type="number" id="tmEntry" step="any" inputmode="decimal"></div>
+      </div>
+      <div class="row2">
         <div class="field"><label>Target</label><input type="number" id="tmTarget" step="any" inputmode="decimal"></div>
         <div class="field"><label>Stop-Loss</label><input type="number" id="tmStop" step="any" inputmode="decimal"></div>
       </div>
@@ -610,7 +622,16 @@ const PRESETS = {
   MGC: { tickSize: 0.1, tickValue: 1, pointValue: 10 },
   MCL: { tickSize: 0.01, tickValue: 1, pointValue: 100 }
 };
-const baseSymbol = s => (s || '').toUpperCase().replace(/\d*!$/, '').trim();
+// MNQ1! → MNQ, MNQH6 → MNQ, ESM6 → ES
+function baseSymbol(s) {
+  s = (s || '').toUpperCase().trim();
+  if (PRESETS[s]) return s;
+  let b = s.replace(/\d*!$/, '');
+  if (PRESETS[b]) return b;
+  b = s.replace(/[FGHJKMNQUVXZ]\d{1,2}$/, '');
+  if (PRESETS[b]) return b;
+  return s.replace(/\d*!$/, '');
+}
 
 // ---------------- Storage ----------------
 const store = (() => {
@@ -691,6 +712,8 @@ function calc(t) {
   const mult = t.market === 'FUTURES' ? (num(t.pointValue) || 1) : 1;
   if (!ex.length) {
     if (t.manualPnl != null) { res.pnl = t.manualPnl; res.status = 'CLOSED'; res.closeTs = t.createdAt; }
+    const pe = num(t.plannedEntry), ps = num(t.plannedStop), pt = num(t.plannedTarget);
+    if (pe != null && ps != null && pt != null && pe !== ps) res.plannedR = Math.abs(pt - pe) / Math.abs(pe - ps);
     res.pnlPct = res.pnl != null ? res.pnl / (settings.startingBalance || 1) * 100 : null;
     return res;
   }
@@ -902,7 +925,7 @@ function renderTrades() {
   list.innerHTML = rows.map(({ t, c }) => {
     const prices = c.avgEntry != null
       ? '<b>' + c.avgEntry.toLocaleString() + '</b> → ' + (c.avgExit != null ? '<b>' + c.avgExit.toLocaleString() + '</b>' : '<span style="color:var(--blue)">open</span>') + (c.qty ? ' · ' + c.qty + '×' : '')
-      : (t.plannedTarget != null || t.plannedStop != null ? 'plan: T ' + (t.plannedTarget ?? '—') + ' / S ' + (t.plannedStop ?? '—') : 'journal entry');
+      : (t.plannedTarget != null || t.plannedStop != null ? 'plan: ' + (t.plannedEntry != null ? 'E ' + t.plannedEntry + ' / ' : '') + 'T ' + (t.plannedTarget ?? '—') + ' / S ' + (t.plannedStop ?? '—') : 'journal entry');
     return '<div class="trade-card" onclick="openDetail(\'' + t.id + '\')">' +
       '<div class="tc-top">' +
         '<span class="sym-badge">' + esc(t.symbol || '—') + '</span>' +
@@ -927,7 +950,7 @@ let draft = null; // working copy while sheet is open
 function newDraft() {
   return {
     id: uid(), createdAt: Date.now(), market: 'FUTURES', symbol: '', direction: null,
-    plannedTarget: null, plannedStop: null, tickSize: 0.25, tickValue: 0.5, pointValue: 2,
+    plannedEntry: null, plannedTarget: null, plannedStop: null, tickSize: 0.25, tickValue: 0.5, pointValue: 2,
     executions: [{ id: uid(), action: 'BUY', qty: null, price: null, fee: 0, ts: Date.now(), source: 'manual' }],
     tags: [], notes: '', confidence: 5,
     sections: { before: '', why: '', during: '', pros: [], cons: [] },
@@ -941,7 +964,10 @@ function openTradeModal(existing) {
   $('tmMarket').value = draft.market || 'FUTURES';
   $('tmSymbol').value = draft.symbol || '';
   setTmDir(draft.direction);
+  $('tmEntry').value = draft.plannedEntry ?? '';
   $('tmTarget').value = draft.plannedTarget ?? '';
+  $('tmExtractCard').style.display = 'none';
+  $('tmExtractCard').innerHTML = '';
   $('tmStop').value = draft.plannedStop ?? '';
   $('tmTickSize').value = draft.tickSize ?? '';
   $('tmTickValue').value = draft.tickValue ?? '';
@@ -1030,15 +1056,15 @@ function renderTags() {
 }
 
 // ---- screenshots ----
-function downscale(file) {
+function downscale(file, max = 1000, quality = 0.72) {
   return new Promise(resolve => {
     const img = new Image();
     img.onload = () => {
-      const max = 1000, sc = Math.min(1, max / Math.max(img.width, img.height));
+      const sc = Math.min(1, max / Math.max(img.width, img.height));
       const c = document.createElement('canvas');
       c.width = Math.round(img.width * sc); c.height = Math.round(img.height * sc);
       c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
-      resolve(c.toDataURL('image/jpeg', 0.72));
+      resolve(c.toDataURL('image/jpeg', quality));
       URL.revokeObjectURL(img.src);
     };
     img.onerror = () => resolve(null);
@@ -1073,6 +1099,7 @@ $('tmShotFile').onchange = async ev => {
 function saveDraft() {
   draft.market = $('tmMarket').value;
   draft.symbol = $('tmSymbol').value.trim().toUpperCase();
+  draft.plannedEntry = num($('tmEntry').value);
   draft.plannedTarget = num($('tmTarget').value);
   draft.plannedStop = num($('tmStop').value);
   draft.tickSize = num($('tmTickSize').value);
@@ -1096,6 +1123,216 @@ function saveDraft() {
 }
 
 // ============================================================
+//  SCREENSHOT EXTRACTION (chart / broker fills → trade numbers)
+// ============================================================
+const EXTRACT_SYS = `You extract trade data from trading screenshots. Respond ONLY with JSON, no prose, no markdown fences.
+
+Screenshot kinds:
+A) "chart" — TradingView chart with a long/short position tool: a rectangle split into a teal/green profit zone and a red risk zone. Read prices from the price-axis LABELS (colored boxes on the right edge), never from candle positions — labels are exact. Green/teal label = target. Red label = stop. The boundary line between the two zones = entry; if a grey label sits within 0.1% of that line, use the grey label value as entry. White/black label showing a time = currentPrice. Direction: teal zone above entry = "LONG", teal below entry = "SHORT". Do not infer direction from arrow markers alone. If multiple panes/position tools exist, extract the clearest one and mention the others in notes.
+B) "orders" — broker order/fill/position screens (Tradovate, NinjaTrader, etc.): a table with symbol, qty, filled qty, avg fill price, status, update time. Extract ONLY rows with status Filled as executions, one object per visible row (include partially cut-off rows if the numbers are readable). action: "BUY" or "SELL" only when the side is explicitly visible (text, arrow direction, or color coding); otherwise null. Also read accountBalance if shown.
+C) "other" — anything else: extract whatever trade data is visible.
+
+Symbol appears in the chart header or order rows (e.g. "MNQ1!", "MNQH6"). Also return baseSymbol with futures suffixes stripped: MNQ1! -> MNQ, MNQH6 -> MNQ, ESM6 -> ES.
+If a value is not visible, return null — never guess. Parse "25,040.50" as 25040.5.
+confidence per field: 0-1.
+
+Schema:
+{
+ "kind": "chart"|"orders"|"other",
+ "symbol": string|null, "baseSymbol": string|null,
+ "timeframe": string|null,
+ "direction": "LONG"|"SHORT"|null,
+ "entry": number|null, "stop": number|null, "target": number|null,
+ "currentPrice": number|null, "accountBalance": number|null,
+ "executions": [{"action":"BUY"|"SELL"|null,"qty":number,"price":number,"fee":number|null,"time":string|null}],
+ "notes": string,
+ "confidence": {"symbol":0-1,"direction":0-1,"entry":0-1,"stop":0-1,"target":0-1,"executions":0-1}
+}`;
+
+async function extractFromImage(dataUrl, knownTrade) {
+  const key = store.get('tape.apikey', '');
+  const b64 = dataUrl.split(',')[1];
+  const content = [
+    { type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: b64 } },
+    { type: 'text', text: knownTrade
+        ? 'This trade is already open: ' + JSON.stringify(knownTrade) + '. If this screenshot shows the exit, extract the exit fill(s); prefer explicit fills or exit markers, else propose currentPrice as the exit.'
+        : 'Extract the trade data from this screenshot.' }
+  ];
+  const r = await fetch('https://api.anthropic.com/v1/messages', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', 'x-api-key': key, 'anthropic-version': '2023-06-01', 'anthropic-dangerous-direct-browser-access': 'true' },
+    body: JSON.stringify({ model: 'claude-sonnet-5', max_tokens: 1500, temperature: 0, system: EXTRACT_SYS, messages: [{ role: 'user', content }] })
+  });
+  if (!r.ok) throw new Error('API ' + r.status);
+  const data = await r.json();
+  return JSON.parse((data.content?.[0]?.text || '').replace(/```json|```/g, '').trim());
+}
+
+// deterministic validation per EXTRACTION.md: tick alignment, ordering,
+// plausibility band, R sanity. Returns cleaned values + per-field flags.
+function validateExtraction(x) {
+  const flags = {};
+  const conf = x.confidence || {};
+  const sym = baseSymbol(x.baseSymbol || x.symbol || '');
+  const preset = PRESETS[sym] || null;
+  const tick = preset ? preset.tickSize : null;
+  const vals = {
+    kind: x.kind || 'other',
+    symbol: sym || null, rawSymbol: x.symbol || null,
+    direction: x.direction === 'LONG' || x.direction === 'SHORT' ? x.direction : null,
+    entry: num(x.entry), stop: num(x.stop), target: num(x.target),
+    currentPrice: num(x.currentPrice),
+    notes: typeof x.notes === 'string' ? x.notes : '',
+    executions: (Array.isArray(x.executions) ? x.executions : [])
+      .map(e => ({ action: e.action === 'BUY' || e.action === 'SELL' ? e.action : null, qty: num(e.qty), price: num(e.price), fee: num(e.fee) || 0, time: e.time || null }))
+      .filter(e => e.qty > 0 && e.price != null)
+  };
+  const align = (v, f) => {
+    if (v == null || !tick) return v;
+    const r = Math.round(v / tick) * tick;
+    const off = Math.abs(v - r);
+    if (off > 1e-9) flags[f] = off <= tick + 1e-9 ? 'rounded to tick grid' : 'off the tick grid — verify';
+    return +r.toFixed(6);
+  };
+  vals.entry = align(vals.entry, 'entry');
+  vals.stop = align(vals.stop, 'stop');
+  vals.target = align(vals.target, 'target');
+  vals.executions.forEach(e => { e.price = align(e.price, 'executions'); });
+  const { direction: d, entry, stop, target, currentPrice } = vals;
+  if (d && entry != null && stop != null && target != null) {
+    const ok = d === 'LONG' ? (stop < entry && entry < target) : (target < entry && entry < stop);
+    if (!ok) { flags.direction = 'levels conflict with direction'; flags.entry = flags.entry || 'ordering conflict'; }
+  }
+  if (currentPrice) for (const f of ['entry', 'stop', 'target']) {
+    if (vals[f] != null && Math.abs(vals[f] - currentPrice) / currentPrice > 0.05) flags[f] = 'far from current price';
+  }
+  if (entry != null && stop != null && target != null && entry !== stop) {
+    const R = Math.abs(target - entry) / Math.abs(entry - stop);
+    if (R < 0.2 || R > 20) flags.target = flags.target || 'implausible R ' + R.toFixed(1);
+  }
+  return { vals, flags, conf };
+}
+
+// broker screens often hide the side: infer it. Fills at the earliest fill's
+// price = entry side, everything else = exit side; direction from first fill.
+function inferSides(executions, direction) {
+  const ex = executions.map(e => ({ ...e }));
+  if (!ex.length) return { ex, direction: direction || null, inferred: false };
+  const first = ex[0];
+  let dir = direction;
+  if (!dir) dir = first.action === 'SELL' ? 'SHORT' : 'LONG';
+  const eSide = dir === 'LONG' ? 'BUY' : 'SELL', xSide = dir === 'LONG' ? 'SELL' : 'BUY';
+  let inferred = false;
+  for (const e of ex) {
+    if (!e.action) { e.action = e.price === first.price ? eSide : xSide; inferred = true; }
+  }
+  return { ex, direction: dir, inferred: inferred || !direction };
+}
+
+function parseFillTime(s) {
+  if (!s) return Date.now();
+  const t = Date.parse(String(s).replace(' ', 'T'));
+  return isNaN(t) ? Date.now() : t;
+}
+
+let pendingExtract = null;
+
+function extractChip(label, val, conf, flag) {
+  const cls = flag ? 'chip-r' : (conf >= 0.85 ? 'chip-g' : conf >= 0.5 ? 'chip-a' : 'chip-r');
+  const tip = flag || ('confidence ' + Math.round((conf ?? 0) * 100) + '%');
+  return '<span class="xchip ' + cls + '" title="' + esc(tip) + '">' + label + ' ' + esc(val == null ? '?' : val) + '</span>';
+}
+
+function renderExtractCard(v) {
+  pendingExtract = v;
+  const { vals, flags, conf } = v;
+  const inf = inferSides(vals.executions, vals.direction);
+  v.sided = inf;
+  const dirFlag = flags.direction || (inf.inferred && inf.ex.length ? 'side inferred — verify BUY/SELL' : null);
+  let plannedR = '';
+  if (vals.entry != null && vals.stop != null && vals.target != null && vals.entry !== vals.stop)
+    plannedR = '<span class="xchip" style="background:rgba(255,255,255,0.06);color:var(--text-dim);border-color:var(--card-border)">R ' + (Math.abs(vals.target - vals.entry) / Math.abs(vals.entry - vals.stop)).toFixed(1) + '</span>';
+  const chips =
+    extractChip('SYM', vals.symbol, conf.symbol, flags.symbol) +
+    extractChip(inf.direction === 'SHORT' ? '▼' : '▲', inf.direction, conf.direction, dirFlag) +
+    (vals.entry != null || vals.kind === 'chart' ? extractChip('E', vals.entry, conf.entry, flags.entry) : '') +
+    (vals.stop != null || vals.kind === 'chart' ? extractChip('S', vals.stop, conf.stop, flags.stop) : '') +
+    (vals.target != null || vals.kind === 'chart' ? extractChip('T', vals.target, conf.target, flags.target) : '') +
+    (inf.ex.length ? extractChip('FILLS', '×' + inf.ex.length, conf.executions, flags.executions) : '') +
+    plannedR;
+  const card = $('tmExtractCard');
+  card.innerHTML = '<div class="card" style="border-color:rgba(45,212,191,0.35);padding:13px">' +
+    '<h3 style="margin-bottom:9px">📸 Extracted — ' + esc(vals.kind) + '</h3>' +
+    (v.screenshot ? '<img class="xthumb" src="' + v.screenshot + '" alt="screenshot">' : '') +
+    '<div class="xchips">' + chips + '</div>' +
+    (inf.ex.length ? '<div style="font-size:12px;color:var(--text-dim);font-family:var(--mono);margin-bottom:8px">' +
+      inf.ex.map(e => '<span style="color:' + (e.action === 'BUY' ? 'var(--teal)' : 'var(--red)') + '">' + e.action + '</span> ' + e.qty + ' @ ' + e.price.toLocaleString()).join(' · ') + '</div>' : '') +
+    (vals.notes ? '<div style="font-size:12px;color:var(--text-faint);margin-bottom:8px">' + esc(vals.notes) + '</div>' : '') +
+    '<div style="display:flex;gap:8px">' +
+    '<button class="btn btn-ghost btn-sm" id="xDismiss" style="flex:1">Dismiss</button>' +
+    '<button class="btn btn-primary btn-sm" id="xApply" style="flex:2">Apply to form</button></div></div>';
+  card.style.display = 'block';
+  $('xApply').onclick = applyExtract;
+  $('xDismiss').onclick = () => { card.style.display = 'none'; pendingExtract = null; };
+}
+
+function applyExtract() {
+  const v = pendingExtract;
+  if (!v) return;
+  const { vals } = v, inf = v.sided;
+  if (vals.symbol) { $('tmSymbol').value = vals.symbol; updatePresetHint(); }
+  if (inf.direction) setTmDir(inf.direction);
+  if (vals.entry != null) $('tmEntry').value = vals.entry;
+  if (vals.target != null) $('tmTarget').value = vals.target;
+  if (vals.stop != null) $('tmStop').value = vals.stop;
+  if (inf.ex.length) {
+    const mapped = inf.ex.map(e => ({ id: uid(), action: e.action, qty: e.qty, price: e.price, fee: e.fee || 0, ts: parseFillTime(e.time), source: 'ai_extract' }));
+    const existing = draft.executions.filter(e => num(e.qty) > 0 && num(e.price) != null);
+    draft.executions = existing.concat(mapped);
+    renderExecRows();
+  }
+  if (v.screenshot) { draft.screenshots.push({ id: uid(), dataUrl: v.screenshot, extraction: vals }); renderShots(); }
+  $('tmExtractCard').style.display = 'none';
+  pendingExtract = null;
+  const flagged = Object.keys(v.flags);
+  toast(flagged.length ? '⚠ Applied — double-check: ' + flagged.join(', ') : 'Applied ✓ — review and save');
+}
+
+function knownTradeCtx() {
+  const fills = draft.executions.filter(e => num(e.qty) > 0 && num(e.price) != null);
+  if (!fills.length) return null;
+  return {
+    direction: draft.direction,
+    entryFills: fills.map(e => ({ action: e.action, qty: e.qty, price: e.price })),
+    stop: num($('tmStop').value), target: num($('tmTarget').value)
+  };
+}
+
+$('tmImportBtn').onclick = () => {
+  if (!store.get('tape.apikey', '')) { toast('Add your Anthropic API key in Settings to enable screenshot import'); return; }
+  $('tmImportFile').click();
+};
+$('tmImportFile').onchange = async ev => {
+  const f = ev.target.files[0];
+  ev.target.value = '';
+  if (!f) return;
+  const btn = $('tmImportBtn');
+  btn.disabled = true;
+  btn.innerHTML = '<span class="spin"></span> Reading screenshot…';
+  try {
+    const big = await downscale(f, 1568, 0.8);
+    if (!big) throw new Error('could not read image');
+    const small = await downscale(f, 1000, 0.72);
+    const x = await extractFromImage(big, knownTradeCtx());
+    const v = validateExtraction(x);
+    v.screenshot = small;
+    renderExtractCard(v);
+  } catch (e) { toast('Extraction failed: ' + e.message); }
+  btn.disabled = false;
+  btn.innerHTML = '📸 Import numbers from screenshot <span style="font-weight:400;color:var(--text-faint)">— chart or broker fills</span>';
+};
+
+// ============================================================
 //  TRADE DETAIL
 // ============================================================
 let detailId = null;
@@ -1115,7 +1352,7 @@ function openDetail(id) {
     cell(c.pnl == null ? '—' : fmt$(c.pnl), 'P&L', c.pnl == null ? '' : (c.pnl >= 0 ? 'win-c' : 'loss-c')) +
     cell(c.realizedR != null ? c.realizedR.toFixed(2) + 'R' : (c.plannedR != null ? c.plannedR.toFixed(1) + 'R plan' : '—'), c.realizedR != null ? 'Realized R' : 'Planned R', '') +
     cell(c.qty || '—', 'Qty', '') +
-    cell(c.avgEntry != null ? c.avgEntry.toLocaleString() : '—', 'Avg entry', '') +
+    cell(c.avgEntry != null ? c.avgEntry.toLocaleString() : (t.plannedEntry != null ? t.plannedEntry.toLocaleString() : '—'), c.avgEntry != null ? 'Avg entry' : 'Entry (plan)', '') +
     cell(c.avgExit != null ? c.avgExit.toLocaleString() : '—', 'Avg exit', '') +
     cell(c.fees ? '$' + c.fees : '—', 'Fees', '') +
     cell(t.plannedTarget != null ? t.plannedTarget.toLocaleString() : '—', 'Target', 'win-c') +
@@ -1643,13 +1880,13 @@ async function generatePeriodReview(rows) {
 //  SETTINGS / DATA
 // ============================================================
 function exportCsv() {
-  const cols = ['Symbol', 'Market', 'Direction', 'Status', 'Qty', 'AvgEntry', 'AvgExit', 'PnL', 'Fees', 'Target', 'StopLoss', 'RealizedR', 'OpenDate', 'CloseDate', 'Tags', 'Confidence', 'Discipline', 'Notes'];
+  const cols = ['Symbol', 'Market', 'Direction', 'Status', 'Qty', 'AvgEntry', 'AvgExit', 'PnL', 'Fees', 'PlannedEntry', 'Target', 'StopLoss', 'RealizedR', 'OpenDate', 'CloseDate', 'Tags', 'Confidence', 'Discipline', 'Notes'];
   const q = v => '"' + String(v ?? '').replace(/"/g, '""') + '"';
   const lines = [cols.join(',')];
   for (const { t, c } of trades.map(withCalc)) {
     lines.push([
       t.symbol, t.market, c.dir, c.status, c.qty || '', c.avgEntry ?? '', c.avgExit ?? '',
-      c.pnl ?? '', c.fees || '', t.plannedTarget ?? '', t.plannedStop ?? '',
+      c.pnl ?? '', c.fees || '', t.plannedEntry ?? '', t.plannedTarget ?? '', t.plannedStop ?? '',
       c.realizedR != null ? c.realizedR.toFixed(2) : '',
       c.openTs ? new Date(c.openTs).toISOString() : new Date(t.createdAt).toISOString(),
       c.closeTs ? new Date(c.closeTs).toISOString() : '',
@@ -1754,7 +1991,7 @@ function loadDemo() {
     }),
     { // planned, no fills
       id: uid(), createdAt: now - 0.02 * day, market: 'FUTURES', symbol: 'MES', direction: 'SHORT',
-      plannedTarget: 6380, plannedStop: 6412, tickSize: 0.25, tickValue: 1.25, pointValue: 5,
+      plannedEntry: 6408, plannedTarget: 6380, plannedStop: 6412, tickSize: 0.25, tickValue: 1.25, pointValue: 5,
       executions: [], tags: ['reversal'], notes: 'Waiting for the retest of 6408 to trigger.', confidence: 6,
       sections: { before: '', why: 'Supply zone + weak internals into the close.', during: '', pros: [], cons: [] },
       discipline: null, transcript: '', screenshots: [], manualPnl: null, aiReview: '', _demo: true

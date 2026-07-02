@@ -1,0 +1,9 @@
+{
+  "kind": "orders",
+  "baseSymbol": "MNQ",
+  "executions": [
+    { "qty": 1, "price": 25040.5 },
+    { "qty": 3, "price": 25040.5 },
+    { "qty": 3, "price": 25159.75 }
+  ]
+}
