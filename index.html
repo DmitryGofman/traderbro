@@ -1,0 +1,883 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>TAPE · Voice Trade Journal</title>
+<style>
+  :root {
+    --bg0: #07090f;
+    --bg1: #0c1018;
+    --bg2: #121826;
+    --card: rgba(22, 28, 44, 0.72);
+    --card-border: rgba(120, 140, 190, 0.14);
+    --text: #e8ecf6;
+    --text-dim: #8b93a9;
+    --text-faint: #5a6178;
+    --teal: #2dd4bf;
+    --teal-soft: rgba(45, 212, 191, 0.14);
+    --violet: #8b7cf6;
+    --violet-soft: rgba(139, 124, 246, 0.15);
+    --red: #f4587a;
+    --red-soft: rgba(244, 88, 122, 0.14);
+    --amber: #f6b355;
+    --amber-soft: rgba(246, 179, 85, 0.13);
+    --grad: linear-gradient(135deg, #2dd4bf 0%, #8b7cf6 100%);
+    --radius: 18px;
+    --mono: ui-monospace, 'SF Mono', 'Cascadia Code', Menlo, monospace;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif;
+    background: var(--bg0);
+    color: var(--text);
+    min-height: 100vh;
+    background-image:
+      radial-gradient(1200px 600px at 80% -10%, rgba(139,124,246,0.13), transparent 60%),
+      radial-gradient(900px 500px at -10% 20%, rgba(45,212,191,0.09), transparent 55%),
+      radial-gradient(700px 700px at 50% 120%, rgba(244,88,122,0.06), transparent 60%);
+    background-attachment: fixed;
+  }
+  .app { max-width: 680px; margin: 0 auto; padding: 20px 16px 110px; }
+
+  /* ---------- Header ---------- */
+  header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 22px; }
+  .logo { display: flex; align-items: center; gap: 11px; }
+  .logo-mark {
+    width: 40px; height: 40px; border-radius: 12px; background: var(--grad);
+    display: flex; align-items: center; justify-content: center;
+    box-shadow: 0 4px 18px rgba(139,124,246,0.35);
+    font-size: 20px;
+  }
+  .logo h1 { font-size: 19px; font-weight: 800; letter-spacing: -0.3px; }
+  .logo h1 span { background: var(--grad); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; }
+  .logo small { display: block; font-size: 11px; color: var(--text-faint); font-weight: 500; letter-spacing: 1.5px; text-transform: uppercase; }
+  .streak-pill {
+    font-size: 12px; font-weight: 700; color: var(--amber);
+    background: var(--amber-soft); border: 1px solid rgba(246,179,85,0.25);
+    padding: 6px 12px; border-radius: 99px;
+  }
+
+  /* ---------- Cards ---------- */
+  .card {
+    background: var(--card); border: 1px solid var(--card-border);
+    border-radius: var(--radius); padding: 18px;
+    backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+    margin-bottom: 14px;
+  }
+  .card h3 { font-size: 13px; font-weight: 700; letter-spacing: 1.2px; text-transform: uppercase; color: var(--text-dim); margin-bottom: 12px; }
+
+  /* ---------- Record hero ---------- */
+  .rec-hero { text-align: center; padding: 30px 18px 26px; position: relative; overflow: hidden; }
+  .rec-hero p.hint { color: var(--text-dim); font-size: 14px; margin-top: 14px; line-height: 1.5; }
+  .mic-wrap { position: relative; display: inline-block; }
+  .mic-btn {
+    width: 92px; height: 92px; border-radius: 50%; border: none; cursor: pointer;
+    background: var(--grad); color: #06131a; font-size: 36px;
+    box-shadow: 0 8px 32px rgba(45,212,191,0.4), inset 0 1px 0 rgba(255,255,255,0.35);
+    transition: transform 0.15s ease; display: inline-flex; align-items: center; justify-content: center;
+    position: relative; z-index: 2;
+  }
+  .mic-btn:active { transform: scale(0.93); }
+  .mic-btn.recording { background: linear-gradient(135deg, #f4587a, #f6b355); box-shadow: 0 8px 32px rgba(244,88,122,0.45); }
+  .pulse-ring { position: absolute; inset: 0; border-radius: 50%; z-index: 1; pointer-events: none; }
+  .recording-active .pulse-ring::before, .recording-active .pulse-ring::after {
+    content: ''; position: absolute; inset: 0; border-radius: 50%;
+    border: 2px solid rgba(244,88,122,0.55); animation: pulse 1.8s ease-out infinite;
+  }
+  .recording-active .pulse-ring::after { animation-delay: 0.9s; }
+  @keyframes pulse { 0% { transform: scale(1); opacity: 1; } 100% { transform: scale(1.9); opacity: 0; } }
+  .rec-timer { font-family: var(--mono); font-size: 15px; color: var(--red); font-weight: 700; margin-top: 12px; display: none; }
+  .recording-active .rec-timer { display: block; }
+  .wave { display: none; justify-content: center; gap: 4px; height: 26px; align-items: center; margin-top: 14px; }
+  .recording-active .wave { display: flex; }
+  .wave i { width: 4px; border-radius: 3px; background: var(--grad); animation: wv 0.9s ease-in-out infinite; }
+  .wave i:nth-child(1){ height: 8px; animation-delay: 0s; } .wave i:nth-child(2){ height: 18px; animation-delay: .12s; }
+  .wave i:nth-child(3){ height: 26px; animation-delay: .24s; } .wave i:nth-child(4){ height: 14px; animation-delay: .36s; }
+  .wave i:nth-child(5){ height: 22px; animation-delay: .48s; } .wave i:nth-child(6){ height: 10px; animation-delay: .6s; }
+  .wave i:nth-child(7){ height: 19px; animation-delay: .72s; }
+  @keyframes wv { 0%,100% { transform: scaleY(0.4); } 50% { transform: scaleY(1); } }
+  .live-transcript {
+    margin-top: 16px; text-align: start; font-size: 14px; line-height: 1.6; color: var(--text);
+    background: rgba(0,0,0,0.28); border: 1px solid var(--card-border); border-radius: 12px;
+    padding: 12px 14px; min-height: 64px; max-height: 180px; overflow-y: auto; display: none; white-space: pre-wrap;
+  }
+  .live-transcript .interim { color: var(--text-faint); }
+  .type-link { background:none; border:none; color: var(--text-faint); font-size: 12.5px; cursor: pointer; margin-top: 12px; text-decoration: underline; text-underline-offset: 3px; }
+
+  /* ---------- Review form ---------- */
+  .field { margin-bottom: 14px; }
+  .field label { display: block; font-size: 11.5px; font-weight: 700; letter-spacing: 0.8px; text-transform: uppercase; color: var(--text-dim); margin-bottom: 6px; }
+  .field input[type=text], .field input[type=number], .field textarea, .field select, .field input[type=password] {
+    width: 100%; background: rgba(0,0,0,0.3); border: 1px solid var(--card-border); border-radius: 11px;
+    color: var(--text); font-size: 14.5px; padding: 11px 13px; font-family: inherit; outline: none;
+    transition: border-color 0.15s;
+  }
+  .field textarea { resize: vertical; min-height: 74px; line-height: 1.55; }
+  .field input:focus, .field textarea:focus, .field select:focus { border-color: var(--teal); }
+  .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .row3 { display: grid; grid-template-columns: 1.2fr 1fr 1fr; gap: 10px; }
+  .seg { display: flex; background: rgba(0,0,0,0.3); border-radius: 11px; padding: 4px; border: 1px solid var(--card-border); }
+  .seg button { flex: 1; border: none; background: transparent; color: var(--text-dim); padding: 8px 0; border-radius: 8px; font-weight: 700; font-size: 13.5px; cursor: pointer; }
+  .seg button.on-long { background: var(--teal-soft); color: var(--teal); }
+  .seg button.on-short { background: var(--red-soft); color: var(--red); }
+  .sec-label { display: inline-flex; align-items: center; gap: 6px; }
+  .sec-dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+    border: none; border-radius: 13px; font-weight: 700; font-size: 14.5px;
+    padding: 13px 20px; cursor: pointer; font-family: inherit; transition: transform 0.1s, opacity 0.15s;
+  }
+  .btn:active { transform: scale(0.97); }
+  .btn-primary { background: var(--grad); color: #06131a; width: 100%; box-shadow: 0 4px 20px rgba(45,212,191,0.3); }
+  .btn-ghost { background: rgba(255,255,255,0.06); color: var(--text-dim); border: 1px solid var(--card-border); }
+  .btn-sm { padding: 8px 14px; font-size: 13px; border-radius: 10px; }
+  .btn[disabled] { opacity: 0.5; cursor: default; }
+  .ai-note { font-size: 12px; color: var(--text-faint); text-align: center; margin-top: 10px; }
+
+  /* ---------- Entry cards ---------- */
+  .entry {
+    background: var(--card); border: 1px solid var(--card-border); border-radius: var(--radius);
+    margin-bottom: 12px; overflow: hidden; backdrop-filter: blur(14px);
+  }
+  .entry-head { padding: 15px 16px; display: flex; align-items: center; gap: 12px; cursor: pointer; }
+  .entry-head:hover { background: rgba(255,255,255,0.02); }
+  .sym-badge {
+    font-family: var(--mono); font-weight: 700; font-size: 13px; padding: 5px 10px; border-radius: 8px;
+    background: var(--violet-soft); color: var(--violet); border: 1px solid rgba(139,124,246,0.28); white-space: nowrap;
+  }
+  .entry-meta { flex: 1; min-width: 0; }
+  .entry-meta .when { font-size: 12px; color: var(--text-faint); }
+  .entry-meta .snippet { font-size: 13.5px; color: var(--text-dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 2px; }
+  .pnl { font-family: var(--mono); font-weight: 700; font-size: 14.5px; white-space: nowrap; }
+  .pnl.win { color: var(--teal); } .pnl.loss { color: var(--red); } .pnl.flat { color: var(--text-faint); }
+  .dir-chip { font-size: 10.5px; font-weight: 800; letter-spacing: 0.5px; padding: 3px 7px; border-radius: 6px; }
+  .dir-chip.LONG { background: var(--teal-soft); color: var(--teal); }
+  .dir-chip.SHORT { background: var(--red-soft); color: var(--red); }
+  .entry-body { display: none; padding: 4px 16px 16px; border-top: 1px solid var(--card-border); }
+  .entry.open .entry-body { display: block; }
+  .sec { margin-top: 13px; }
+  .sec h4 { font-size: 11px; font-weight: 800; letter-spacing: 1px; text-transform: uppercase; margin-bottom: 5px; display: flex; align-items: center; gap: 7px; }
+  .sec p { font-size: 14px; line-height: 1.6; color: var(--text); }
+  .sec.c-before h4 { color: var(--violet); } .sec.c-why h4 { color: var(--teal); }
+  .sec.c-during h4 { color: var(--amber); } .sec.c-general h4 { color: var(--text-dim); }
+  .proscons { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 14px; }
+  .pc { border-radius: 12px; padding: 11px 13px; }
+  .pc.pros { background: var(--teal-soft); border: 1px solid rgba(45,212,191,0.22); }
+  .pc.cons { background: var(--red-soft); border: 1px solid rgba(244,88,122,0.22); }
+  .pc h5 { font-size: 11px; font-weight: 800; letter-spacing: 0.8px; margin-bottom: 6px; }
+  .pc.pros h5 { color: var(--teal); } .pc.cons h5 { color: var(--red); }
+  .pc ul { list-style: none; }
+  .pc li { font-size: 13px; line-height: 1.5; padding-inline-start: 14px; position: relative; margin-bottom: 4px; color: var(--text); }
+  .pc.pros li::before { content: '+'; position: absolute; inset-inline-start: 0; color: var(--teal); font-weight: 800; }
+  .pc.cons li::before { content: '–'; position: absolute; inset-inline-start: 0; color: var(--red); font-weight: 800; }
+  .entry-actions { display: flex; gap: 8px; margin-top: 15px; }
+  .transcript-toggle { font-size: 12px; color: var(--text-faint); cursor: pointer; background: none; border: none; text-decoration: underline; text-underline-offset: 3px; }
+  .raw-transcript { display: none; font-size: 13px; color: var(--text-dim); line-height: 1.6; background: rgba(0,0,0,0.25); border-radius: 10px; padding: 11px 13px; margin-top: 9px; white-space: pre-wrap; }
+  .raw-transcript.show { display: block; }
+  .chev { color: var(--text-faint); transition: transform 0.2s; font-size: 12px; }
+  .entry.open .chev { transform: rotate(180deg); }
+
+  /* ---------- Summaries ---------- */
+  .period-tabs { display: flex; gap: 8px; margin-bottom: 16px; overflow-x: auto; padding-bottom: 2px; }
+  .period-tabs button {
+    background: rgba(255,255,255,0.05); border: 1px solid var(--card-border); color: var(--text-dim);
+    padding: 8px 16px; border-radius: 99px; font-size: 13px; font-weight: 700; cursor: pointer; white-space: nowrap;
+  }
+  .period-tabs button.active { background: var(--grad); color: #06131a; border-color: transparent; }
+  .kpi-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-bottom: 14px; }
+  .kpi { background: var(--card); border: 1px solid var(--card-border); border-radius: 14px; padding: 14px 15px; }
+  .kpi .v { font-family: var(--mono); font-size: 22px; font-weight: 700; letter-spacing: -0.5px; }
+  .kpi .v.win { color: var(--teal); } .kpi .v.loss { color: var(--red); }
+  .kpi .l { font-size: 11px; color: var(--text-faint); font-weight: 700; letter-spacing: 0.8px; text-transform: uppercase; margin-top: 3px; }
+  .theme-row { display: flex; align-items: center; gap: 10px; margin-bottom: 9px; }
+  .theme-row .name { font-size: 13.5px; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .theme-row .bar { height: 7px; border-radius: 4px; flex: 0 0 34%; background: rgba(255,255,255,0.07); overflow: hidden; }
+  .theme-row .bar i { display: block; height: 100%; border-radius: 4px; }
+  .theme-row .n { font-family: var(--mono); font-size: 12px; color: var(--text-faint); width: 22px; text-align: end; }
+  .empty { text-align: center; color: var(--text-faint); font-size: 14px; padding: 36px 16px; line-height: 1.6; }
+  .empty .big { font-size: 38px; margin-bottom: 10px; }
+  .ai-summary-box { font-size: 14px; line-height: 1.7; color: var(--text); white-space: pre-wrap; }
+  .mood-strip { display: flex; gap: 5px; margin-top: 4px; }
+  .mood-cell { flex: 1; height: 34px; border-radius: 7px; background: rgba(255,255,255,0.05); display: flex; align-items: center; justify-content: center; font-size: 15px; }
+
+  /* ---------- Bottom nav ---------- */
+  nav {
+    position: fixed; bottom: 0; left: 0; right: 0; z-index: 50;
+    background: rgba(10, 13, 22, 0.88); backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px);
+    border-top: 1px solid var(--card-border);
+    display: flex; justify-content: space-around; padding: 8px 8px calc(8px + env(safe-area-inset-bottom));
+  }
+  nav button {
+    background: none; border: none; color: var(--text-faint); cursor: pointer;
+    display: flex; flex-direction: column; align-items: center; gap: 3px;
+    font-size: 10.5px; font-weight: 700; letter-spacing: 0.4px; padding: 6px 18px; border-radius: 12px; font-family: inherit;
+  }
+  nav button .ic { font-size: 21px; }
+  nav button.active { color: var(--teal); background: var(--teal-soft); }
+
+  /* ---------- Toast ---------- */
+  .toast {
+    position: fixed; bottom: 90px; left: 50%; transform: translateX(-50%) translateY(20px);
+    background: #1c2438; border: 1px solid var(--card-border); color: var(--text);
+    padding: 11px 20px; border-radius: 12px; font-size: 13.5px; font-weight: 600;
+    opacity: 0; pointer-events: none; transition: all 0.25s; z-index: 100; box-shadow: 0 8px 30px rgba(0,0,0,0.5);
+    max-width: 90vw; text-align: center;
+  }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  .view { display: none; }
+  .view.active { display: block; animation: fadein 0.25s ease; }
+  @keyframes fadein { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+  .spin { display: inline-block; width: 16px; height: 16px; border: 2px solid rgba(0,0,0,0.25); border-top-color: #06131a; border-radius: 50%; animation: rot 0.7s linear infinite; }
+  @keyframes rot { to { transform: rotate(360deg); } }
+  @media (max-width: 420px) { .proscons { grid-template-columns: 1fr; } .row3 { grid-template-columns: 1fr 1fr; } }
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div class="logo">
+      <div class="logo-mark">🎙️</div>
+      <div>
+        <h1>TAPE <span>Voice</span></h1>
+        <small>Trade Journal</small>
+      </div>
+    </div>
+    <div class="streak-pill" id="streakPill">🔥 0 day streak</div>
+  </header>
+
+  <!-- ============ JOURNAL VIEW ============ -->
+  <div class="view active" id="view-journal">
+
+    <div class="card rec-hero" id="recHero">
+      <div class="mic-wrap">
+        <div class="pulse-ring"></div>
+        <button class="mic-btn" id="micBtn" title="Record voice note">🎙️</button>
+      </div>
+      <div class="rec-timer" id="recTimer">● 0:00</div>
+      <div class="wave"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+      <p class="hint" id="recHint">Just closed a trade? Tap and talk it out —<br>what you did before, why you entered, how you felt.</p>
+      <div class="live-transcript" id="liveTranscript"></div>
+      <button class="type-link" id="typeInstead">or type it instead</button>
+    </div>
+
+    <!-- Review / edit card (hidden until a note exists) -->
+    <div class="card" id="reviewCard" style="display:none">
+      <h3>Review &amp; Save</h3>
+      <div class="field" id="manualField" style="display:none">
+        <label>Your debrief (speak-style, free form)</label>
+        <textarea id="manualText" placeholder="Before the trade I was watching the open... I entered because... during the trade I felt..."></textarea>
+        <button class="btn btn-ghost btn-sm" id="summarizeManual" style="margin-top:8px">Summarize ↓</button>
+      </div>
+      <div class="row3">
+        <div class="field"><label>Symbol</label><input type="text" id="fSymbol" placeholder="MNQ" autocapitalize="characters"></div>
+        <div class="field"><label>Direction</label>
+          <div class="seg" id="fDir">
+            <button data-v="LONG">Long</button><button data-v="SHORT">Short</button>
+          </div>
+        </div>
+        <div class="field"><label>P&amp;L ($)</label><input type="number" id="fPnl" placeholder="0" step="any" inputmode="decimal"></div>
+      </div>
+      <div class="field"><label class="sec-label"><span class="sec-dot" style="background:var(--violet)"></span>Before the trade</label><textarea id="fBefore"></textarea></div>
+      <div class="field"><label class="sec-label"><span class="sec-dot" style="background:var(--teal)"></span>Why I entered</label><textarea id="fWhy"></textarea></div>
+      <div class="field"><label class="sec-label"><span class="sec-dot" style="background:var(--amber)"></span>During the trade (state / emotions)</label><textarea id="fDuring"></textarea></div>
+      <div class="field"><label class="sec-label"><span class="sec-dot" style="background:var(--text-faint)"></span>General notes</label><textarea id="fGeneral"></textarea></div>
+      <div class="row2">
+        <div class="field"><label style="color:var(--teal)">Pros (one per line)</label><textarea id="fPros"></textarea></div>
+        <div class="field"><label style="color:var(--red)">Cons (one per line)</label><textarea id="fCons"></textarea></div>
+      </div>
+      <div class="field"><label>Discipline score: <span id="discVal" style="color:var(--teal)">7</span>/10</label>
+        <input type="range" id="fDisc" min="0" max="10" value="7" style="width:100%">
+      </div>
+      <button class="btn btn-primary" id="saveBtn">💾 Save entry</button>
+      <div class="ai-note" id="aiUsedNote"></div>
+      <button class="btn btn-ghost btn-sm" id="discardBtn" style="width:100%;margin-top:8px">Discard</button>
+    </div>
+
+    <div id="entriesWrap">
+      <h3 style="font-size:13px;font-weight:700;letter-spacing:1.2px;text-transform:uppercase;color:var(--text-dim);margin:20px 0 10px">Recent entries</h3>
+      <div id="entriesList"></div>
+    </div>
+  </div>
+
+  <!-- ============ SUMMARIES VIEW ============ -->
+  <div class="view" id="view-summary">
+    <div class="period-tabs" id="periodTabs">
+      <button data-p="week" class="active">This week</button>
+      <button data-p="lastweek">Last week</button>
+      <button data-p="month">This month</button>
+      <button data-p="all">All time</button>
+    </div>
+    <div id="summaryBody"></div>
+  </div>
+
+  <!-- ============ SETTINGS VIEW ============ -->
+  <div class="view" id="view-settings">
+    <div class="card">
+      <h3>AI Summarization</h3>
+      <p style="font-size:13.5px;color:var(--text-dim);line-height:1.6;margin-bottom:12px">
+        Works out of the box with a built-in smart summarizer. Add an Anthropic API key for
+        higher-quality Claude summaries of your debriefs and weekly reviews.
+      </p>
+      <div class="field"><label>Anthropic API key (optional)</label><input type="password" id="apiKey" placeholder="sk-ant-..."></div>
+      <button class="btn btn-ghost btn-sm" id="saveKey">Save key</button>
+      <span id="keyStatus" style="font-size:12.5px;color:var(--text-faint);margin-inline-start:10px"></span>
+    </div>
+    <div class="card">
+      <h3>Data</h3>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <button class="btn btn-ghost btn-sm" id="loadDemo">Load demo data</button>
+        <button class="btn btn-ghost btn-sm" id="exportJson">Export JSON</button>
+        <button class="btn btn-ghost btn-sm" id="clearAll" style="color:var(--red)">Clear all</button>
+      </div>
+      <p style="font-size:12px;color:var(--text-faint);margin-top:12px">All data stays on this device (local storage). Nothing is uploaded unless you use your own API key.</p>
+    </div>
+  </div>
+</div>
+
+<nav>
+  <button class="active" data-view="journal"><span class="ic">🎙️</span>Journal</button>
+  <button data-view="summary"><span class="ic">📊</span>Summaries</button>
+  <button data-view="settings"><span class="ic">⚙️</span>Settings</button>
+</nav>
+
+<div class="toast" id="toast"></div>
+
+<script>
+'use strict';
+/* =========================================================
+   TAPE Voice — voice-first trade journal MVP
+   Speak after each trade → transcript → structured debrief
+   (before / why entered / during / general / pros / cons)
+   → weekly & monthly behavioral summaries.
+   ========================================================= */
+
+// ---------- Storage (localStorage with in-memory fallback) ----------
+const store = (() => {
+  let mem = {};
+  let ok = true;
+  try { localStorage.setItem('__t', '1'); localStorage.removeItem('__t'); } catch (e) { ok = false; }
+  return {
+    get(k, d) {
+      try { const v = ok ? localStorage.getItem(k) : mem[k]; return v == null ? d : JSON.parse(v); }
+      catch (e) { return d; }
+    },
+    set(k, v) {
+      const s = JSON.stringify(v);
+      if (ok) { try { localStorage.setItem(k, s); } catch (e) { mem[k] = s; } } else mem[k] = s;
+    }
+  };
+})();
+
+let entries = store.get('tape.entries', []);
+const saveEntries = () => store.set('tape.entries', entries);
+
+// ---------- Utils ----------
+const $ = id => document.getElementById(id);
+const toast = msg => { const t = $('toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove('show'), 2600); };
+const fmt$ = n => (n >= 0 ? '+$' : '−$') + Math.abs(n).toLocaleString(undefined, { maximumFractionDigits: 2 });
+const uid = () => 'e' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+function timeAgo(ts) {
+  const d = new Date(ts), now = new Date();
+  const days = Math.floor((now - d) / 864e5);
+  const hm = d.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
+  if (d.toDateString() === now.toDateString()) return 'Today · ' + hm;
+  if (days < 7) return d.toLocaleDateString(undefined, { weekday: 'short' }) + ' · ' + hm;
+  return d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) + ' · ' + hm;
+}
+
+// ---------- Local (offline) summarizer ----------
+// Classifies transcript sentences into the six debrief buckets by cue words.
+function localSummarize(text) {
+  const out = { before: [], why: [], during: [], general: [], pros: [], cons: [] };
+  const sentences = text.replace(/\s+/g, ' ').split(/(?<=[.!?])\s+|,\s+(?=so |then |and then )/i).map(s => s.trim()).filter(s => s.length > 2);
+  const R = {
+    cons: /\b(mistake|shouldn'?t|should have|too early|too late|fomo|revenge|chas(ed|ing)|moved my stop|widened|oversiz|over-siz|hesitat|panic|impulsiv|broke my rule|no plan|didn'?t wait|forced|greedy|tilt(ed)?|averag(ed|ing) down|regret)\b/i,
+    pros: /\b(proud|did well|good job|followed (the |my )?plan|stuck to|patient|patien(ce|t)|disciplined|waited for|took profit as planned|respected (the |my )?stop|good entry|well managed|managed .* well|cut (it|the loss) quickly|sized correctly|right size)\b/i,
+    before: /\b(before (the )?trade|pre-?market|this morning|earlier|last night|prepared|preparation|watchlist|slept|woke up|coffee|been watching|was watching|leading up|prior to)\b/i,
+    why: /\b(entered because|i entered|entry was|took the trade|setup|signal|break(out|down)|support|resistance|pullback|retest|trend|level|liquidity|sweep|fvg|order block|reason (i|for)|confluence|vwap|moving average)\b/i,
+    during: /\b(during the trade|while (i was )?in|i felt|feeling|felt|nervous|anxious|calm|confident|scared|stress|heart|hands|sweat|tempted|urge|watched every tick|couldn'?t look|emotion)\b/i
+  };
+  for (const s of sentences) {
+    if (R.cons.test(s)) out.cons.push(s);
+    else if (R.pros.test(s)) out.pros.push(s);
+    else if (R.before.test(s)) out.before.push(s);
+    else if (R.during.test(s)) out.during.push(s);
+    else if (R.why.test(s)) out.why.push(s);
+    else out.general.push(s);
+  }
+  // try to detect symbol & direction & pnl from speech
+  const symM = text.match(/\b(MNQ|MES|MYM|NQ|ES|YM|MGC|MCL|SPY|QQQ|BTC|ETH|[A-Z]{2,5})\b(?=.{0,20}\b(trade|long|short|futures|contract)|)/);
+  const dirM = /\b(short(ed)?|went short)\b/i.test(text) ? 'SHORT' : (/\b(long|went long|bought)\b/i.test(text) ? 'LONG' : null);
+  const pnlM = text.match(/\b(made|up|profit of|won|gained)\b[^.\d-]{0,12}\$?(\d[\d,]*\.?\d*)/i);
+  const lossM = text.match(/\b(lost|down|loss of|dropped)\b[^.\d-]{0,12}\$?(\d[\d,]*\.?\d*)/i);
+  let pnl = null;
+  if (pnlM) pnl = parseFloat(pnlM[2].replace(/,/g, ''));
+  else if (lossM) pnl = -parseFloat(lossM[2].replace(/,/g, ''));
+  return {
+    before: out.before.join(' '), why: out.why.join(' '), during: out.during.join(' '),
+    general: out.general.join(' '), pros: out.pros, cons: out.cons,
+    symbol: symM ? symM[1] : null, direction: dirM, pnl
+  };
+}
+
+// ---------- Claude summarizer (optional, user's own API key) ----------
+async function claudeSummarize(text) {
+  const key = store.get('tape.apikey', '');
+  if (!key) return null;
+  const sys = `You summarize a trader's spoken post-trade debrief. Respond ONLY with JSON, no prose, no markdown fences.
+Schema: {"before":string,"why":string,"during":string,"general":string,"pros":string[],"cons":string[],"symbol":string|null,"direction":"LONG"|"SHORT"|null,"pnl":number|null}
+- "before": what they did/felt before the trade. "why": their entry reason. "during": emotional/behavioral state in the trade. "general": everything else worth keeping.
+- pros/cons: short bullet phrases about their BEHAVIOR (process, not outcome). If a field isn't mentioned, use "" or [] or null. Keep the trader's voice, first person.`;
+  const r = await fetch('https://api.anthropic.com/v1/messages', {
+    method: 'POST',
+    headers: {
+      'content-type': 'application/json', 'x-api-key': key,
+      'anthropic-version': '2023-06-01', 'anthropic-dangerous-direct-browser-access': 'true'
+    },
+    body: JSON.stringify({
+      model: 'claude-sonnet-5', max_tokens: 1000, temperature: 0,
+      system: sys, messages: [{ role: 'user', content: text }]
+    })
+  });
+  if (!r.ok) throw new Error('API ' + r.status);
+  const data = await r.json();
+  let raw = (data.content?.[0]?.text || '').replace(/```json|```/g, '').trim();
+  return JSON.parse(raw);
+}
+
+async function summarize(text) {
+  try {
+    const ai = await claudeSummarize(text);
+    if (ai) return { ...ai, _engine: 'claude' };
+  } catch (e) { toast('Claude call failed — used built-in summarizer'); }
+  return { ...localSummarize(text), _engine: 'local' };
+}
+
+// ---------- Voice recording (Web Speech API) ----------
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+let rec = null, recording = false, finalTranscript = '', recStart = 0, timerH = null;
+
+function startTimer() {
+  recStart = Date.now();
+  timerH = setInterval(() => {
+    const s = Math.floor((Date.now() - recStart) / 1000);
+    $('recTimer').textContent = '● ' + Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
+  }, 500);
+}
+
+function setRecordingUI(on) {
+  recording = on;
+  $('recHero').classList.toggle('recording-active', on);
+  $('micBtn').classList.toggle('recording', on);
+  $('micBtn').textContent = on ? '■' : '🎙️';
+  $('recHint').style.display = on ? 'none' : '';
+  if (on) { $('liveTranscript').style.display = 'block'; startTimer(); }
+  else { clearInterval(timerH); $('recTimer').textContent = '● 0:00'; }
+}
+
+function startRecording() {
+  if (!SR) {
+    toast('Speech recognition not available in this browser — type instead');
+    openManual();
+    return;
+  }
+  finalTranscript = '';
+  $('liveTranscript').innerHTML = '<span class="interim">Listening…</span>';
+  rec = new SR();
+  rec.continuous = true; rec.interimResults = true; rec.lang = navigator.language || 'en-US';
+  rec.onresult = ev => {
+    let interim = '';
+    for (let i = ev.resultIndex; i < ev.results.length; i++) {
+      const t = ev.results[i][0].transcript;
+      if (ev.results[i].isFinal) finalTranscript += t + ' ';
+      else interim += t;
+    }
+    $('liveTranscript').innerHTML = esc(finalTranscript) + '<span class="interim">' + esc(interim) + '</span>';
+    $('liveTranscript').scrollTop = $('liveTranscript').scrollHeight;
+  };
+  rec.onerror = ev => {
+    if (ev.error === 'not-allowed') { toast('Mic permission denied — type instead'); setRecordingUI(false); openManual(); }
+    else if (ev.error !== 'no-speech' && ev.error !== 'aborted') toast('Speech error: ' + ev.error);
+  };
+  rec.onend = () => { if (recording) { try { rec.start(); } catch (e) {} } }; // auto-restart (Chrome stops after silence)
+  try { rec.start(); setRecordingUI(true); } catch (e) { toast('Could not start mic'); }
+}
+
+async function stopRecording() {
+  setRecordingUI(false);
+  if (rec) { try { rec.stop(); } catch (e) {} rec = null; }
+  const text = finalTranscript.trim();
+  if (!text) { toast('Nothing captured — try again or type it'); $('liveTranscript').style.display = 'none'; return; }
+  $('micBtn').disabled = true;
+  $('recHint').style.display = '';
+  $('recHint').innerHTML = '<span class="spin" style="border-top-color:var(--teal);border-color:rgba(45,212,191,.25)"></span> Summarizing your debrief…';
+  const s = await summarize(text);
+  $('micBtn').disabled = false;
+  $('recHint').innerHTML = 'Just closed a trade? Tap and talk it out —<br>what you did before, why you entered, how you felt.';
+  $('liveTranscript').style.display = 'none';
+  openReview(text, s);
+}
+
+// ---------- Review form ----------
+let pendingTranscript = '', pendingDir = null, pendingEngine = 'local';
+
+function openReview(transcript, s) {
+  pendingTranscript = transcript;
+  pendingEngine = s._engine || 'local';
+  $('reviewCard').style.display = 'block';
+  $('manualField').style.display = 'none';
+  $('fSymbol').value = s.symbol || '';
+  setDir(s.direction || null);
+  $('fPnl').value = s.pnl ?? '';
+  $('fBefore').value = s.before || '';
+  $('fWhy').value = s.why || '';
+  $('fDuring').value = s.during || '';
+  $('fGeneral').value = s.general || '';
+  $('fPros').value = (s.pros || []).join('\n');
+  $('fCons').value = (s.cons || []).join('\n');
+  $('aiUsedNote').textContent = pendingEngine === 'claude' ? '✨ Summarized by Claude' : '⚡ Summarized locally (add an API key in Settings for Claude-quality summaries)';
+  $('reviewCard').scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+function openManual() {
+  pendingTranscript = '';
+  $('reviewCard').style.display = 'block';
+  $('manualField').style.display = 'block';
+  $('manualText').value = '';
+  ['fSymbol','fPnl','fBefore','fWhy','fDuring','fGeneral','fPros','fCons'].forEach(id => $(id).value = '');
+  setDir(null);
+  $('aiUsedNote').textContent = '';
+  $('reviewCard').scrollIntoView({ behavior: 'smooth' });
+  $('manualText').focus();
+}
+
+function setDir(v) {
+  pendingDir = v;
+  document.querySelectorAll('#fDir button').forEach(b => {
+    b.className = '';
+    if (b.dataset.v === v) b.className = v === 'LONG' ? 'on-long' : 'on-short';
+  });
+}
+
+function saveEntry() {
+  const e = {
+    id: uid(), ts: Date.now(),
+    symbol: $('fSymbol').value.trim().toUpperCase() || null,
+    direction: pendingDir,
+    pnl: $('fPnl').value === '' ? null : parseFloat($('fPnl').value),
+    before: $('fBefore').value.trim(), why: $('fWhy').value.trim(),
+    during: $('fDuring').value.trim(), general: $('fGeneral').value.trim(),
+    pros: $('fPros').value.split('\n').map(x => x.trim()).filter(Boolean),
+    cons: $('fCons').value.split('\n').map(x => x.trim()).filter(Boolean),
+    discipline: parseInt($('fDisc').value, 10),
+    transcript: pendingTranscript, engine: pendingEngine
+  };
+  if (!e.before && !e.why && !e.during && !e.general && !e.pros.length && !e.cons.length && !e.transcript) {
+    toast('Entry is empty — say or type something first'); return;
+  }
+  entries.unshift(e);
+  saveEntries();
+  $('reviewCard').style.display = 'none';
+  renderEntries(); renderStreak();
+  toast('Entry saved ✓');
+}
+
+// ---------- Entries list ----------
+function renderEntries() {
+  const list = $('entriesList');
+  if (!entries.length) {
+    list.innerHTML = '<div class="empty"><div class="big">📼</div>No entries yet.<br>Record your first post-trade debrief above,<br>or load demo data in Settings.</div>';
+    return;
+  }
+  list.innerHTML = entries.map(e => {
+    const pnlCls = e.pnl == null ? 'flat' : e.pnl >= 0 ? 'win' : 'loss';
+    const snippet = e.why || e.general || e.before || e.during || '';
+    const sec = (cls, title, body) => body ? `<div class="sec ${cls}"><h4>${title}</h4><p>${esc(body)}</p></div>` : '';
+    return `<div class="entry" data-id="${e.id}">
+      <div class="entry-head" onclick="this.parentElement.classList.toggle('open')">
+        <span class="sym-badge">${esc(e.symbol || '—')}</span>
+        ${e.direction ? `<span class="dir-chip ${e.direction}">${e.direction}</span>` : ''}
+        <div class="entry-meta">
+          <div class="when">${timeAgo(e.ts)} · discipline ${e.discipline}/10</div>
+          <div class="snippet">${esc(snippet)}</div>
+        </div>
+        <span class="pnl ${pnlCls}">${e.pnl == null ? '·' : fmt$(e.pnl)}</span>
+        <span class="chev">▼</span>
+      </div>
+      <div class="entry-body">
+        ${sec('c-before', '🌅 Before the trade', e.before)}
+        ${sec('c-why', '🎯 Why I entered', e.why)}
+        ${sec('c-during', '💓 During the trade', e.during)}
+        ${sec('c-general', '📝 General', e.general)}
+        ${(e.pros.length || e.cons.length) ? `<div class="proscons">
+          <div class="pc pros"><h5>PROS — KEEP DOING</h5><ul>${e.pros.map(p => `<li>${esc(p)}</li>`).join('') || '<li style="opacity:.5">none noted</li>'}</ul></div>
+          <div class="pc cons"><h5>CONS — WATCH OUT</h5><ul>${e.cons.map(c => `<li>${esc(c)}</li>`).join('') || '<li style="opacity:.5">none noted</li>'}</ul></div>
+        </div>` : ''}
+        <div class="entry-actions">
+          ${e.transcript ? `<button class="transcript-toggle" onclick="this.closest('.entry-body').querySelector('.raw-transcript').classList.toggle('show')">show transcript</button>` : ''}
+          <span style="flex:1"></span>
+          <button class="btn btn-ghost btn-sm" onclick="deleteEntry('${e.id}')" style="color:var(--red)">Delete</button>
+        </div>
+        ${e.transcript ? `<div class="raw-transcript">🎙️ ${esc(e.transcript)}</div>` : ''}
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function deleteEntry(id) {
+  entries = entries.filter(e => e.id !== id);
+  saveEntries(); renderEntries(); renderStreak();
+  toast('Deleted');
+}
+
+function renderStreak() {
+  const days = new Set(entries.map(e => new Date(e.ts).toDateString()));
+  let streak = 0;
+  const d = new Date();
+  if (!days.has(d.toDateString())) d.setDate(d.getDate() - 1); // streak survives until end of today
+  while (days.has(d.toDateString())) { streak++; d.setDate(d.getDate() - 1); }
+  $('streakPill').textContent = `🔥 ${streak} day streak`;
+}
+
+// ---------- Summaries ----------
+let curPeriod = 'week';
+
+function periodRange(p) {
+  const now = new Date();
+  const startOfDay = d => { const x = new Date(d); x.setHours(0, 0, 0, 0); return x; };
+  const monday = d => { const x = startOfDay(d); const day = (x.getDay() + 6) % 7; x.setDate(x.getDate() - day); return x; };
+  if (p === 'week') return [monday(now).getTime(), Infinity];
+  if (p === 'lastweek') { const m = monday(now); return [m.getTime() - 7 * 864e5, m.getTime()]; }
+  if (p === 'month') { const m = new Date(now.getFullYear(), now.getMonth(), 1); return [m.getTime(), Infinity]; }
+  return [0, Infinity];
+}
+
+function topThemes(arr) {
+  // group near-duplicate phrases by normalized key
+  const map = new Map();
+  for (const raw of arr) {
+    const key = raw.toLowerCase().replace(/[^a-z\s]/g, '').trim().split(/\s+/).slice(0, 4).join(' ');
+    if (!key) continue;
+    if (!map.has(key)) map.set(key, { label: raw, n: 0 });
+    map.get(key).n++;
+  }
+  return [...map.values()].sort((a, b) => b.n - a.n).slice(0, 5);
+}
+
+function renderSummary() {
+  const [a, b] = periodRange(curPeriod);
+  const rows = entries.filter(e => e.ts >= a && e.ts < b);
+  const body = $('summaryBody');
+  if (!rows.length) {
+    body.innerHTML = '<div class="empty"><div class="big">📊</div>No entries in this period yet.<br>Debriefs you record will roll up here.</div>';
+    return;
+  }
+  const withPnl = rows.filter(e => e.pnl != null);
+  const wins = withPnl.filter(e => e.pnl > 0);
+  const totalPnl = withPnl.reduce((s, e) => s + e.pnl, 0);
+  const winRate = withPnl.length ? Math.round(wins.length / withPnl.length * 100) : null;
+  const avgDisc = (rows.reduce((s, e) => s + (e.discipline ?? 0), 0) / rows.length).toFixed(1);
+  const pros = topThemes(rows.flatMap(e => e.pros));
+  const cons = topThemes(rows.flatMap(e => e.cons));
+  const maxP = Math.max(1, ...pros.map(x => x.n)), maxC = Math.max(1, ...cons.map(x => x.n));
+
+  // mood strip: last up-to-10 entries in period, oldest→newest
+  const moodCells = rows.slice(0, 10).reverse().map(e => {
+    const em = e.pnl == null ? '·' : e.pnl > 0 ? '🟢' : e.pnl < 0 ? '🔴' : '⚪';
+    return `<div class="mood-cell" title="${esc(e.symbol || '')} ${e.pnl == null ? '' : fmt$(e.pnl)}">${em}</div>`;
+  }).join('');
+
+  body.innerHTML = `
+    <div class="kpi-grid">
+      <div class="kpi"><div class="v">${rows.length}</div><div class="l">Debriefs</div></div>
+      <div class="kpi"><div class="v ${totalPnl >= 0 ? 'win' : 'loss'}">${withPnl.length ? fmt$(totalPnl) : '—'}</div><div class="l">Net P&amp;L</div></div>
+      <div class="kpi"><div class="v">${winRate == null ? '—' : winRate + '%'}</div><div class="l">Win rate</div></div>
+      <div class="kpi"><div class="v" style="color:${avgDisc >= 7 ? 'var(--teal)' : avgDisc >= 5 ? 'var(--amber)' : 'var(--red)'}">${avgDisc}</div><div class="l">Avg discipline</div></div>
+    </div>
+    <div class="card"><h3>Trade-by-trade</h3><div class="mood-strip">${moodCells}</div></div>
+    <div class="card"><h3 style="color:var(--teal)">✓ What you keep doing right</h3>
+      ${pros.length ? pros.map(t => `<div class="theme-row"><span class="name">${esc(t.label)}</span><span class="bar"><i style="width:${t.n / maxP * 100}%;background:var(--teal)"></i></span><span class="n">×${t.n}</span></div>`).join('') : '<p style="color:var(--text-faint);font-size:13px">No pros logged yet.</p>'}
+    </div>
+    <div class="card"><h3 style="color:var(--red)">⚠ Recurring behavior leaks</h3>
+      ${cons.length ? cons.map(t => `<div class="theme-row"><span class="name">${esc(t.label)}</span><span class="bar"><i style="width:${t.n / maxC * 100}%;background:var(--red)"></i></span><span class="n">×${t.n}</span></div>`).join('') : '<p style="color:var(--text-faint);font-size:13px">No cons logged — nice, or be more honest 😉</p>'}
+    </div>
+    <div class="card">
+      <h3>✨ AI period review</h3>
+      <div class="ai-summary-box" id="aiPeriodBox" style="color:var(--text-dim);font-size:13.5px">Get a coach-style narrative review of this period's behavior, written from your own debriefs.</div>
+      <button class="btn btn-ghost btn-sm" id="genPeriodReview" style="margin-top:12px">Generate review</button>
+    </div>`;
+
+  $('genPeriodReview').onclick = () => generatePeriodReview(rows);
+}
+
+async function generatePeriodReview(rows) {
+  const box = $('aiPeriodBox');
+  const btn = $('genPeriodReview');
+  const digest = rows.map(e =>
+    `[${new Date(e.ts).toLocaleDateString()}] ${e.symbol || '?'} ${e.direction || ''} pnl:${e.pnl ?? 'n/a'} disc:${e.discipline}/10\nwhy: ${e.why}\nduring: ${e.during}\npros: ${e.pros.join('; ')}\ncons: ${e.cons.join('; ')}`
+  ).join('\n---\n');
+  const key = store.get('tape.apikey', '');
+  if (!key) {
+    // local fallback review
+    const withPnl = rows.filter(e => e.pnl != null);
+    const wr = withPnl.length ? Math.round(withPnl.filter(e => e.pnl > 0).length / withPnl.length * 100) : null;
+    const topCon = topThemes(rows.flatMap(e => e.cons))[0];
+    const topPro = topThemes(rows.flatMap(e => e.pros))[0];
+    const avgD = (rows.reduce((s, e) => s + e.discipline, 0) / rows.length).toFixed(1);
+    box.textContent =
+      `You logged ${rows.length} debrief${rows.length > 1 ? 's' : ''} this period` + (wr != null ? ` with a ${wr}% win rate` : '') + `. ` +
+      `Average discipline came in at ${avgD}/10. ` +
+      (topPro ? `Your most repeated strength was “${topPro.label}” (×${topPro.n}) — protect that habit. ` : '') +
+      (topCon ? `Your most repeated leak was “${topCon.label}” (×${topCon.n}) — make next week's single focus eliminating it.` : 'No recurring leaks logged — keep the honesty level up.') +
+      `\n\n(Add an Anthropic API key in Settings for a deeper Claude-written review.)`;
+    return;
+  }
+  btn.disabled = true; btn.textContent = 'Thinking…';
+  try {
+    const r = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', 'x-api-key': key, 'anthropic-version': '2023-06-01', 'anthropic-dangerous-direct-browser-access': 'true' },
+      body: JSON.stringify({
+        model: 'claude-sonnet-5', max_tokens: 1000, temperature: 0,
+        system: 'You are a firm but supportive trading psychology coach. Given a trader\'s own post-trade debriefs, write a short period review: 1) overall behavioral read, 2) the ONE recurring leak to fix next, 3) the strength to protect. Max 130 words, second person, no headers, plain text.',
+        messages: [{ role: 'user', content: digest }]
+      })
+    });
+    if (!r.ok) throw new Error('API ' + r.status);
+    const data = await r.json();
+    box.textContent = data.content?.[0]?.text || 'No response.';
+  } catch (e) {
+    toast('Claude call failed: ' + e.message);
+  }
+  btn.disabled = false; btn.textContent = 'Regenerate';
+}
+
+// ---------- Demo data ----------
+function loadDemo() {
+  const day = 864e5, now = Date.now();
+  const demo = [
+    { d: 0.1, sym: 'MNQ', dir: 'LONG', pnl: 181.5, disc: 8,
+      before: 'Did my premarket routine, marked overnight high and low, felt rested and unhurried.',
+      why: 'Entered on the retest of the overnight low sweep with a clean 5-minute reversal candle — exactly my A+ setup.',
+      during: 'Felt calm, watched the plan not the P&L, hands off the mouse.',
+      general: 'Price paid me almost straight to target within 20 minutes.',
+      pros: ['Waited for the full setup', 'Respected my stop placement', 'Took profit at the planned target'],
+      cons: ['Slightly late entry, gave up 2 points'] },
+    { d: 1.2, sym: 'MNQ', dir: 'SHORT', pnl: -120, disc: 4,
+      before: 'Skipped my premarket prep because I woke up late, jumped straight into the open.',
+      why: 'Shorted a red candle at resistance but honestly it was FOMO after missing the first move.',
+      during: 'Felt anxious the whole time, kept switching timeframes, moved my stop wider once.',
+      general: 'Got stopped on the wide stop, so the loss was bigger than planned.',
+      pros: ['At least I logged the trade honestly'],
+      cons: ['FOMO entry with no confirmed setup', 'Moved my stop wider', 'Skipped premarket prep'] },
+    { d: 2.3, sym: 'MES', dir: 'LONG', pnl: 62.5, disc: 7,
+      before: 'Normal prep, watchlist ready, marked yesterday\'s value area.',
+      why: 'Long off the value area low reclaim with strong internals, plan was 2R.',
+      during: 'Mostly calm but got tempted to take profit early when it stalled halfway.',
+      general: 'Closed at 1R instead of the planned 2R — money left on the table.',
+      pros: ['Followed the plan on entry', 'Right position size'],
+      cons: ['Cut the winner early', 'Watched every tick instead of the levels'] },
+    { d: 3.1, sym: 'MNQ', dir: 'LONG', pnl: 240, disc: 9,
+      before: 'Full routine, journaled my daily focus: patience on entries.',
+      why: 'Breakout retest of the morning high with volume confirmation — textbook.',
+      during: 'Confident and detached, let the runner work.',
+      general: 'Best executed trade of the week, trailed to target.',
+      pros: ['Patient entry on the retest', 'Let the winner run', 'Followed the plan start to finish'],
+      cons: [] },
+    { d: 4.2, sym: 'NQ', dir: 'SHORT', pnl: -310, disc: 3,
+      before: 'Was already frustrated from a missed trade earlier in the morning.',
+      why: 'Revenge-shorted the bounce with no setup, just wanted the money back.',
+      during: 'Heart racing, angry, averaged down once which is completely against my rules.',
+      general: 'Biggest loss of the week and it was 100% self-inflicted.',
+      pros: ['Stopped trading for the day after this'],
+      cons: ['Revenge trade', 'Averaged down against rules', 'Oversized for the account'] },
+    { d: 8.5, sym: 'MNQ', dir: 'LONG', pnl: 95, disc: 7,
+      before: 'Solid prep, calm morning.',
+      why: 'Entered on the opening range breakout retest as planned.',
+      during: 'Calm, checked in only at my decision points.',
+      general: 'Clean 1R day, done by 11am.',
+      pros: ['Followed the plan', 'Stopped after hitting daily goal'],
+      cons: ['Hesitated 30 seconds on the entry'] },
+    { d: 9.4, sym: 'MES', dir: 'SHORT', pnl: -85, disc: 6,
+      before: 'Prep done, but slept badly and noted low energy.',
+      why: 'Short on trendline break, valid setup, just didn\'t work.',
+      during: 'Accepted the stop without stress — a planned loss.',
+      general: 'Good loss. The setup was right, the outcome wasn\'t.',
+      pros: ['Respected the stop exactly', 'No revenge trade after'],
+      cons: ['Maybe shouldn\'t trade on 5 hours of sleep'] }
+  ];
+  entries = demo.map(x => ({
+    id: uid(), ts: now - x.d * day, symbol: x.sym, direction: x.dir, pnl: x.pnl,
+    discipline: x.disc, before: x.before, why: x.why, during: x.during, general: x.general,
+    pros: x.pros, cons: x.cons,
+    transcript: `${x.before} ${x.why} ${x.during} ${x.general}`, engine: 'demo'
+  })).concat(entries.filter(e => e.engine !== 'demo')).sort((a, b) => b.ts - a.ts);
+  saveEntries(); renderEntries(); renderStreak(); renderSummary();
+  toast('Demo data loaded — check Summaries 📊');
+}
+
+// ---------- Wiring ----------
+$('micBtn').onclick = () => recording ? stopRecording() : startRecording();
+$('typeInstead').onclick = openManual;
+$('summarizeManual').onclick = async () => {
+  const t = $('manualText').value.trim();
+  if (!t) { toast('Type your debrief first'); return; }
+  const btn = $('summarizeManual');
+  btn.disabled = true; btn.textContent = 'Summarizing…';
+  const s = await summarize(t);
+  btn.disabled = false; btn.textContent = 'Summarize ↓';
+  openReview(t, s);
+  $('manualField').style.display = 'block';
+  $('manualText').value = t;
+};
+document.querySelectorAll('#fDir button').forEach(b => b.onclick = () => setDir(pendingDir === b.dataset.v ? null : b.dataset.v));
+$('fDisc').oninput = () => {
+  const v = $('fDisc').value; $('discVal').textContent = v;
+  $('discVal').style.color = v >= 7 ? 'var(--teal)' : v >= 5 ? 'var(--amber)' : 'var(--red)';
+};
+$('saveBtn').onclick = saveEntry;
+$('discardBtn').onclick = () => { $('reviewCard').style.display = 'none'; };
+
+document.querySelectorAll('nav button').forEach(b => b.onclick = () => {
+  document.querySelectorAll('nav button').forEach(x => x.classList.remove('active'));
+  b.classList.add('active');
+  document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+  $('view-' + b.dataset.view).classList.add('active');
+  if (b.dataset.view === 'summary') renderSummary();
+});
+document.querySelectorAll('#periodTabs button').forEach(b => b.onclick = () => {
+  document.querySelectorAll('#periodTabs button').forEach(x => x.classList.remove('active'));
+  b.classList.add('active'); curPeriod = b.dataset.p; renderSummary();
+});
+
+$('saveKey').onclick = () => {
+  store.set('tape.apikey', $('apiKey').value.trim());
+  $('keyStatus').textContent = $('apiKey').value.trim() ? 'Saved ✓ Claude summaries on' : 'Cleared — using built-in summarizer';
+  toast('Saved');
+};
+$('loadDemo').onclick = loadDemo;
+$('exportJson').onclick = () => {
+  const blob = new Blob([JSON.stringify(entries, null, 2)], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob); a.download = 'tape-voice-journal.json'; a.click();
+  URL.revokeObjectURL(a.href);
+};
+$('clearAll').onclick = () => {
+  if (confirm('Delete ALL journal entries? This cannot be undone.')) {
+    entries = []; saveEntries(); renderEntries(); renderStreak(); renderSummary(); toast('All entries cleared');
+  }
+};
+$('apiKey').value = store.get('tape.apikey', '');
+if ($('apiKey').value) $('keyStatus').textContent = 'Key saved ✓';
+
+// ---------- Init ----------
+renderEntries();
+renderStreak();
+</script>
+</body>
+</html>
