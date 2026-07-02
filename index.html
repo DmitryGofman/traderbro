@@ -490,6 +490,14 @@
       <div class="field"><label>Anthropic API key</label><input type="password" id="apiKey" placeholder="sk-ant-..."></div>
       <button class="btn btn-ghost btn-sm" id="saveKey">Save key</button>
       <span id="keyStatus" style="font-size:12.5px;color:var(--text-faint);margin-inline-start:10px"></span>
+      <div class="field" style="margin-top:14px"><label>Summary style — how every AI summary should sound</label>
+        <textarea id="styleBox" style="min-height:88px" placeholder="e.g. military after-action report: clipped, precise, exact about feelings and actions"></textarea>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <button class="btn btn-ghost btn-sm" id="saveStyle">Save style</button>
+        <button class="btn btn-ghost btn-sm" id="resetStyle">Reset to military default</button>
+      </div>
+      <p style="font-size:11.5px;color:var(--text-faint);margin-top:8px">Applies to debrief summaries, trade analysis and period reviews so they all read in one voice.</p>
     </div>
     <div class="card">
       <h3>Data</h3>
@@ -1677,7 +1685,7 @@ window.analyzeTrade = async id => {
       headers: { 'content-type': 'application/json', 'x-api-key': key, 'anthropic-version': '2023-06-01', 'anthropic-dangerous-direct-browser-access': 'true' },
       body: JSON.stringify({
         model: 'claude-sonnet-5', max_tokens: 1000, temperature: 0,
-        system: 'You are a firm but supportive trading coach. Given one trade with numbers and the trader\'s own debrief, reply with EXACTLY 3 bullets, plain text: 1) plan adherence, 2) risk behavior, 3) what to repeat or avoid next time. Max 20 words per bullet, second person.',
+        system: 'You are the trader\'s commanding officer running a debrief. ' + debriefStyle() + ' Given one trade with numbers and the trader\'s own debrief, reply with EXACTLY 3 bullets, plain text: 1) plan adherence, 2) risk behavior, 3) what to repeat or avoid next time. Max 20 words per bullet, second person, clipped and direct.',
         messages: [{ role: 'user', content: payload }]
       })
     });
@@ -1699,30 +1707,96 @@ let voiceMode = 'quick';   // 'quick' = standalone entry, 'fill' = fill a trade'
 let voiceTradeId = null;
 let pendingEngine = 'local', vDirVal = null;
 
+// ---- Shared debrief STYLE (used by every AI summary so they read the same) ----
+const STYLE_DEFAULT =
+  "Style: military after-action report (AAR). Clipped, precise, disciplined. " +
+  "Short declarative sentences — no filler, no hedging, no 'you know / kind of / I guess'. " +
+  "Be exact about the specific ACTION taken and the specific FEELING/STATE reported (name the emotion). " +
+  "First person, the trader's own voice, but terse and factual like a soldier logging a mission. " +
+  "Even if the trader rambles or tells a long story, compress it into a tight, accurate summary.";
+function debriefStyle() { return (store.get('tape.style', '') || '').trim() || STYLE_DEFAULT; }
+
+// ---- Offline condenser: turns a rambling debrief into terse military-style lines ----
+const FILLER_RE = /\b(?:you know|kind ?of|kinda|sort ?of|sorta|i mean|i guess|i think|i just|honestly|basically|literally|obviously|pretty much|somewhat|a bit|a little|uh+|um+|er+|like|just|really|actually|so yeah|yeah|okay|ok|right|well)\b/gi;
+function mil(s) {
+  if (!s) return '';
+  s = s.replace(FILLER_RE, ' ').replace(/\s+([.,!?;:])/g, '$1').replace(/,\s*,/g, ',').replace(/\s+/g, ' ').trim();
+  let prev;
+  do { prev = s; s = s.replace(/^(?:and|so|then|but|also|now|because|which|plus|um|uh|er)\b[ ,]*/i, '').replace(/^[ ,]+/, '').trim(); } while (s !== prev);
+  s = s.replace(/\s*,\s*$/, '').trim();
+  if (s.length < 2) return '';
+  return s.charAt(0).toUpperCase() + s.slice(1).replace(/[.!]+$/, '') + '.';
+}
+// signal → canonical short fragment, so pros/cons come out clean & consistent
+const CON_RULES = [
+  [/\bmoved (?:my |the )?stop|widen(?:ed)? (?:my |the )?stop|loosened (?:my |the )?stop\b/i, 'Moved stop against the plan'],
+  [/\baverag(?:ed|ing) down|added to (?:a |the )?(?:loser|losing)\b/i, 'Averaged down on a loser'],
+  [/\bfomo|chas(?:ed|ing)|jumped in|jumped the gun\b/i, 'FOMO / chased the entry'],
+  [/\brevenge\b/i, 'Revenge trade'],
+  [/\bno (?:setup|plan|confirmation)|without (?:a )?(?:setup|confirmation)|didn'?t wait for\b/i, 'Entered with no confirmed setup'],
+  [/\boversiz|over-?siz|too big|size (?:was )?too|too much size\b/i, 'Oversized the position'],
+  [/\btoo early|entered early|early entry|before (?:the )?confirm/i, 'Entered too early'],
+  [/\btoo late|entered late|late entry|chased the (?:move|price|breakout)\b/i, 'Entered too late'],
+  [/\bhesitat/i, 'Hesitated on execution'],
+  [/\bcut (?:it|the winner|the trade) (?:short|early)|took profit too (?:early|soon)|closed (?:it )?early|exited early\b/i, 'Cut the winner early'],
+  [/\bskip(?:ped)? (?:my |the )?(?:prep|premarket|routine|plan)\b/i, 'Skipped premarket prep'],
+  [/\bpanic|scared out|froze\b/i, 'Panicked under pressure'],
+  [/\bbroke (?:a|my|the) rule|against (?:my )?rules|broke discipline\b/i, 'Broke a trading rule'],
+  [/\bwatched every tick|glued to|couldn'?t look away|over-?watch/i, 'Over-monitored the trade'],
+  [/\btilt/i, 'Traded on tilt'],
+  [/\bgreedy|got greedy|held for more\b/i, 'Got greedy'],
+  [/\bmoved (?:my )?target|widened target\b/i, 'Moved the target mid-trade'],
+  [/\bsecond[- ]?guess|doubted (?:my|the) (?:plan|setup)\b/i, 'Second-guessed the plan'],
+  [/\bover-?trad|too many trades|kept trading\b/i, 'Overtraded']
+];
+const PRO_RULES = [
+  [/\bfollowed (?:the |my )?plan|stuck to (?:the |my )?plan|traded (?:my|the) plan\b/i, 'Followed the plan'],
+  [/\brespect(?:ed)? (?:the |my )?stop|held (?:the |my )?stop|honored (?:the |my )?stop\b/i, 'Respected the stop'],
+  [/\bpatien|waited (?:for|patiently|until)|let it (?:set ?up|develop)|no rush\b/i, 'Waited for the setup'],
+  [/\btook profit (?:at target|as planned|at the target|at plan)\b/i, 'Took profit as planned'],
+  [/\blet (?:it|the winner|the runner|the trade) (?:run|work|breathe|ride)\b/i, 'Let the winner run'],
+  [/\bsized (?:correctly|right|properly|small)|right size|correct size|proper size\b/i, 'Sized the position correctly'],
+  [/\bstopped (?:trading|for the day)|hit (?:my )?(?:daily )?goal and stopped|walked away|done for the day\b/i, 'Stopped after hitting the goal'],
+  [/\bdid (?:my )?(?:prep|premarket|routine)|completed (?:my )?routine|marked (?:my )?levels|premarket prep\b/i, 'Completed premarket prep'],
+  [/\bno revenge|didn'?t revenge|resisted (?:the )?urge\b/i, 'No revenge trade after the loss'],
+  [/\bcalm|composed|disciplin|detached|focused|patient|steady\b/i, 'Stayed calm and disciplined'],
+  [/\bcut (?:the )?loss(?:es)? quickly|took the loss quickly|small loss|kept the loss small\b/i, 'Cut the loss quickly'],
+  [/\btrail(?:ed)? (?:my )?stop|moved to breakeven|moved stop to be\b/i, 'Managed the stop to protect profit'],
+  [/\bgood entry|clean entry|nailed (?:the )?entry|great (?:entry|trade)|textbook\b/i, 'Clean entry execution']
+];
+const NEG_RE = /(?:\b(?:not|no|never|without|barely|hardly|nor|cannot|failed)\b|n['’]t\b)[^.,;!?]{0,18}$/i;
+function extractSignals(text, rules) {
+  const found = [], seen = new Set();
+  for (const [re, label] of rules) {
+    const mm = re.exec(text);
+    if (!mm || seen.has(label)) continue;
+    if (NEG_RE.test(text.slice(Math.max(0, mm.index - 26), mm.index))) continue; // skip negated signals ("didn't follow the plan")
+    seen.add(label); found.push(label);
+  }
+  return found;
+}
+
 function localSummarize(text) {
-  const out = { before: [], why: [], during: [], general: [], pros: [], cons: [] };
-  const sentences = text.replace(/\s+/g, ' ').split(/(?<=[.!?])\s+|,\s+(?=so |then |and then |but |because )/i).map(s => s.trim()).filter(s => s.length > 2);
+  const clauses = text.replace(/\s+/g, ' ').split(/(?<=[.!?])\s+|,\s+(?=so |then |and then |but |because |which |after )/i).map(s => s.trim()).filter(s => s.length > 2);
   const R = {
-    cons: /\b(mistake|shouldn'?t|should('ve| have)|too (early|late|big|small)|fomo|revenge|chas(ed|ing)|moved my stop|widened|oversiz|over-siz|hesitat|panic|impulsiv|broke (my|the) rule|no plan|didn'?t wait|forced|greedy|tilt(ed)?|averag(ed|ing) down|regret|gave (back|up)|cut (it|the winner) (short|early)|jumped in|over-?traded|second guess)\b/i,
-    pros: /\b(proud|did well|good job|nailed|clean|follow(ed)? (the |my )?plan|stuck to|patient|patien(ce|t)|discipline(d)?|waited (for|patiently)|took profit as planned|respect(ed)? (the |my )?stop|good entry|well managed|managed .* well|cut (it|the loss) quickly|sized (correctly|right)|right size|let (it|the winner) (run|work)|stopped (trading|for the day)|no revenge|held (my )?discipline)\b/i,
-    before: /\b(before (the )?trade|pre-?market|this morning|earlier|last night|yesterday|overnight|prepared|preparation|prep\b|routine|watchlist|marked|slept|woke up|rested|coffee|been watching|was watching|leading up|prior to|plan(ned)? (the|for)|reviewed|news|premarket)\b/i,
+    before: /\b(before (the )?trade|pre-?market|premarket|this morning|earlier|last night|yesterday|overnight|prepared|preparation|prep\b|routine|watchlist|marked|slept|woke up|rested|coffee|been watching|was watching|leading up|prior to|plan(ned)? (the|for)|reviewed|news)\b/i,
     why: /\b(enter(ed)? because|i (entered|took|got in|bought|shorted|went)|entry (was|on)|took the trade|reason (i|for|was)|setup|signal|break(out|down)|support|resistance|pull ?back|retest|reclaim|trend|level|liquidity|sweep|fvg|order block|confluence|vwap|moving average|value area|range|bounce|reversal|continuation|momentum|volume|opening range|orb)\b/i,
     during: /\b(during (the )?trade|while (i was )?(in|holding)|in the trade|i felt|feeling|felt|nervous|anxious|calm|confident|scared|stress|heart|hands|sweat|tempted|urge|watched every tick|couldn'?t look|emotion|held|holding|managed|trailed|scaled|added|moved to breakeven|let it (run|work)|watched it|checked)\b/i
   };
-  // 1) narrative bucket per sentence
-  for (const s of sentences) {
-    if (R.before.test(s)) out.before.push(s);
-    else if (R.during.test(s)) out.during.push(s);
-    else if (R.why.test(s)) out.why.push(s);
-    else out.general.push(s);
-    // 2) pros/cons overlay (a sentence can also be a pro/con)
-    if (R.cons.test(s)) out.cons.push(s);
-    else if (R.pros.test(s)) out.pros.push(s);
+  const b = { before: [], why: [], during: [], general: [] };
+  for (const s of clauses) {
+    if (R.before.test(s)) b.before.push(s);
+    else if (R.during.test(s)) b.during.push(s);
+    else if (R.why.test(s)) b.why.push(s);
+    else b.general.push(s);
   }
-  // 3) fallbacks so sections aren't left empty when content clearly exists
-  if (!out.before.length && sentences.length) out.before.push(sentences[0]);
-  if (!out.why.length) { const s = sentences.find(x => /\b(entered|took|bought|short|long|setup|because|entry)\b/i.test(x)); if (s && !out.before.includes(s)) out.why.push(s); }
-  if (!out.during.length) { const s = sentences.find(x => /\b(felt|calm|nervous|held|managed|watched|during|in the trade)\b/i.test(x)); if (s) out.during.push(s); }
+  if (!b.before.length && clauses.length) b.before.push(clauses[0]);
+  if (!b.why.length) { const s = clauses.find(x => /\b(entered|took|bought|short|long|setup|because|entry|signal)\b/i.test(x)); if (s && !b.before.includes(s)) b.why.push(s); }
+  if (!b.during.length) { const s = clauses.find(x => /\b(felt|calm|nervous|held|managed|watched|during|in the trade)\b/i.test(x)); if (s) b.during.push(s); }
+  const claimed = new Set([...b.before, ...b.why, ...b.during]);
+  b.general = b.general.filter(s => !claimed.has(s));
+  // condense each section: keep the 2 most informative clauses, stripped to military lines
+  const cond = arr => arr.slice(0, 2).map(mil).filter(Boolean).join(' ');
   const symM = text.match(/\b(MNQ|MES|MYM|NQ|ES|YM|MGC|MCL|SPY|QQQ|BTC|ETH)\b/i);
   const dirM = /\b(short(ed)?|went short)\b/i.test(text) ? 'SHORT' : (/\b(long|went long|bought)\b/i.test(text) ? 'LONG' : null);
   const pnlM = text.match(/\b(made|up|profit of|won|gained)\b[^.\d-]{0,12}\$?(\d[\d,]*\.?\d*)/i);
@@ -1730,12 +1804,9 @@ function localSummarize(text) {
   let pnl = null;
   if (pnlM) pnl = parseFloat(pnlM[2].replace(/,/g, ''));
   else if (lossM) pnl = -parseFloat(lossM[2].replace(/,/g, ''));
-  // keep general free of sentences pulled into a narrative section by a fallback
-  const claimed = new Set([...out.before, ...out.why, ...out.during]);
-  out.general = out.general.filter(s => !claimed.has(s));
   return {
-    before: out.before.join(' '), why: out.why.join(' '), during: out.during.join(' '),
-    general: out.general.join(' '), pros: out.pros, cons: out.cons,
+    before: cond(b.before), why: cond(b.why), during: cond(b.during), general: cond(b.general),
+    pros: extractSignals(text, PRO_RULES), cons: extractSignals(text, CON_RULES),
     symbol: symM ? symM[1].toUpperCase() : null, direction: dirM, pnl
   };
 }
@@ -1743,12 +1814,13 @@ function localSummarize(text) {
 async function claudeSummarize(text) {
   const key = store.get('tape.apikey', '');
   if (!key) return null;
-  const sys = 'You summarize a trader\'s spoken post-trade debrief into a structured journal. Respond ONLY with JSON, no prose, no markdown fences.\n' +
+  const sys = 'You are the trader\'s debrief officer. Turn a rambling spoken post-trade debrief into a tight structured after-action report. Respond ONLY with JSON, no prose, no markdown fences.\n' +
+    debriefStyle() + '\n' +
     'Schema: {"before":string,"why":string,"during":string,"general":string,"pros":string[],"cons":string[],"symbol":string|null,"direction":"LONG"|"SHORT"|null,"pnl":number|null}\n' +
-    '- "before": what they did/felt/prepared before entering. "why": the entry reason/setup. "during": their emotional & behavioral state while in the trade. "general": anything else worth keeping (result, lessons, context).\n' +
-    '- Make a genuine effort to populate before, why, during AND general from the transcript, inferring reasonably from context — do not leave a section empty if the debrief contains anything relevant to it. Only use "" when the trader truly said nothing about that section.\n' +
-    '- pros/cons: short bullet phrases about their BEHAVIOR/process (not the win/loss outcome). \n' +
-    '- Keep the trader\'s own voice, first person. Preserve their wording where you can rather than paraphrasing heavily.';
+    '- "before": preparation, mindset and actions before entering. "why": the exact entry reason/setup. "during": the trader\'s emotional and behavioral STATE while in the trade — name the feeling and the action. "general": result, lessons, and anything else worth keeping.\n' +
+    '- Summarize and compress — do NOT copy the transcript verbatim. Each of before/why/during/general is 1-2 short declarative sentences. Populate all four whenever the debrief contains anything relevant; use "" only if truly unmentioned.\n' +
+    '- pros: things the trader did WELL behaviorally (process, not the P&L). cons: behavioral mistakes/leaks. Each is a short imperative fragment (e.g. "Respected the stop", "Moved stop against plan"). Extract every pro and con you can find — do not leave these empty if any behavior was described. 0-5 items each.\n' +
+    '- Apply the style above to every field. Keep it first person and precise.';
   const r = await fetch('https://api.anthropic.com/v1/messages', {
     method: 'POST',
     headers: { 'content-type': 'application/json', 'x-api-key': key, 'anthropic-version': '2023-06-01', 'anthropic-dangerous-direct-browser-access': 'true' },
@@ -2087,7 +2159,7 @@ async function generatePeriodReview(rows) {
       headers: { 'content-type': 'application/json', 'x-api-key': key, 'anthropic-version': '2023-06-01', 'anthropic-dangerous-direct-browser-access': 'true' },
       body: JSON.stringify({
         model: 'claude-sonnet-5', max_tokens: 1000, temperature: 0,
-        system: 'You are a firm but supportive trading psychology coach. Given a trader\'s own post-trade debriefs, write a short period review: 1) overall behavioral read, 2) the ONE recurring leak to fix next, 3) the strength to protect. Max 130 words, second person, no headers, plain text.',
+        system: 'You are the trader\'s commanding officer writing a period debrief. ' + debriefStyle() + ' Given the trader\'s own post-trade debriefs, write a short period review: 1) overall behavioral read, 2) the ONE recurring leak to fix next, 3) the strength to protect. Max 130 words, second person, no headers, plain text, clipped and direct.',
         messages: [{ role: 'user', content: digest }]
       })
     });
@@ -2393,6 +2465,9 @@ $('saveKey').onclick = () => {
   $('keyStatus').textContent = $('apiKey').value.trim() ? 'Saved ✓ Claude features on' : 'Cleared — using built-in engine';
   toast('Saved');
 };
+$('styleBox').value = store.get('tape.style', '') || STYLE_DEFAULT;
+$('saveStyle').onclick = () => { store.set('tape.style', $('styleBox').value.trim()); toast('Summary style saved ✓'); };
+$('resetStyle').onclick = () => { store.set('tape.style', ''); $('styleBox').value = STYLE_DEFAULT; toast('Reset to military default'); };
 $('loadDemo').onclick = loadDemo;
 $('exportCsv').onclick = exportCsv;
 $('exportJson').onclick = () => {
