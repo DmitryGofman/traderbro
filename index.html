@@ -208,6 +208,42 @@
   .act-toggle.SELL { background: rgba(244,88,122,0.25); color: var(--red); }
   .add-exec { display: block; margin: 2px auto 6px; width: 52px; height: 34px; border-radius: 99px; background: var(--blue); color: #fff; font-size: 18px; border: none; cursor: pointer; }
   .preset-hint { font-size: 11.5px; color: var(--text-faint); margin-top: 5px; }
+  /* ---------- Accounts ---------- */
+  .acct-row { display: flex; align-items: center; gap: 12px; padding: 11px 4px; cursor: pointer; border-bottom: 1px solid rgba(120,140,190,0.08); }
+  .acct-row:last-of-type { border-bottom: none; }
+  .acct-name { font-size: 14.5px; font-weight: 600; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .acct-name .star { color: var(--amber); margin-inline-end: 4px; }
+  .acct-nums { text-align: end; }
+  .acct-eq { font-family: var(--mono); font-weight: 700; font-size: 15px; }
+  .acct-sub { font-family: var(--mono); font-size: 11.5px; margin-top: 1px; }
+  .acct-foot { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 12px; padding-top: 11px; border-top: 1px solid var(--card-border); font-size: 12.5px; color: var(--text-dim); flex-wrap: wrap; }
+  .acct-foot b.mono, .mono { font-family: var(--mono); }
+  .acct-bal-display { background: rgba(79,142,247,0.1); border: 1px solid rgba(79,142,247,0.3); border-radius: 12px; padding: 12px 14px; margin-bottom: 14px; }
+  .acct-bal-display .l { font-size: 10.5px; font-weight: 700; letter-spacing: 0.8px; text-transform: uppercase; color: var(--blue); }
+  .acct-bal-display .v { font-family: var(--mono); font-size: 25px; font-weight: 700; color: var(--blue); margin-top: 2px; }
+  .acct-bal-display .sub { font-size: 11.5px; color: var(--text-faint); margin-top: 3px; font-family: var(--mono); }
+  .tx-row { background: rgba(0,0,0,0.22); border: 1px solid var(--card-border); border-radius: 12px; padding: 11px; margin-bottom: 9px; position: relative; }
+  .tx-row .del { position: absolute; top: -8px; inset-inline-start: -6px; width: 24px; height: 24px; border-radius: 50%; background: var(--red-soft); color: var(--red); border: 1px solid rgba(244,88,122,0.35); font-size: 12px; cursor: pointer; line-height: 1; }
+  .tx-grid { display: grid; grid-template-columns: 108px 1fr 0.9fr; gap: 9px; }
+  .tx-row label { font-size: 10px; font-weight: 700; letter-spacing: 0.6px; text-transform: uppercase; color: var(--text-faint); display: block; margin-bottom: 4px; }
+  .tx-row input { width: 100%; background: rgba(0,0,0,0.3); border: 1px solid var(--card-border); border-radius: 9px; color: var(--text); font-size: 13.5px; padding: 8px 9px; font-family: var(--mono); outline: none; }
+  .tx-row input[type=date] { font-family: inherit; font-size: 12.5px; }
+  .tx-toggle { width: 100%; border: none; border-radius: 9px; padding: 9px 0; font-weight: 800; font-size: 12px; cursor: pointer; letter-spacing: 0.4px; font-family: inherit; }
+  .tx-toggle.DEPOSIT { background: rgba(45,212,191,0.25); color: var(--teal); }
+  .tx-toggle.WITHDRAWAL { background: rgba(244,88,122,0.25); color: var(--red); }
+  .primary-check { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; cursor: pointer; }
+  .primary-check .box { width: 26px; height: 26px; border-radius: 8px; border: 1px solid var(--card-border); display: flex; align-items: center; justify-content: center; font-size: 14px; color: var(--text-faint); }
+  .primary-check.on .box { background: var(--teal-soft); border-color: var(--teal); color: var(--teal); }
+  /* ---------- Unified debrief notebook ---------- */
+  .notebook { background: rgba(0,0,0,0.24); border: 1px solid var(--card-border); border-radius: 14px; padding: 4px 14px 8px; margin-bottom: 14px; }
+  .nb-sec { padding: 12px 0; border-bottom: 1px solid rgba(120,140,190,0.09); }
+  .nb-sec:last-child { border-bottom: none; }
+  .nb-sec h4 { font-size: 12px; font-weight: 800; letter-spacing: 0.6px; text-transform: uppercase; margin-bottom: 5px; display: flex; align-items: center; gap: 7px; }
+  .nb-before h4 { color: var(--violet); } .nb-why h4 { color: var(--teal); }
+  .nb-during h4 { color: var(--amber); } .nb-general h4 { color: var(--text-dim); }
+  .nb-pros h4 { color: var(--teal); } .nb-cons h4 { color: var(--red); }
+  .nb-ta { width: 100%; background: none; border: none; color: var(--text); font-size: 14.5px; line-height: 1.55; font-family: inherit; outline: none; resize: none; padding: 0; min-height: 24px; overflow: hidden; }
+  .nb-ta::placeholder { color: var(--text-faint); font-style: italic; }
   .xchips { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0; }
   .xchip { font-family: var(--mono); font-size: 12px; font-weight: 700; padding: 5px 10px; border-radius: 8px; border: 1px solid; }
   .chip-g { background: var(--teal-soft); color: var(--teal); border-color: rgba(45,212,191,0.4); }
@@ -376,6 +412,11 @@
 
   <!-- ============ DASHBOARD ============ -->
   <div class="view active" id="view-dash">
+    <div class="card" style="padding:14px 15px">
+      <h3 style="margin-bottom:10px">Accounts</h3>
+      <div id="acctSummary"></div>
+    </div>
+    <div class="pills" id="acctPills" style="margin-bottom:10px"></div>
     <div class="pills" id="dashPills">
       <button data-p="today">Today</button>
       <button data-p="week">This wk.</button>
@@ -439,9 +480,9 @@
   <!-- ============ SETTINGS ============ -->
   <div class="view" id="view-settings">
     <div class="card">
-      <h3>Account</h3>
-      <div class="field"><label>Starting balance ($)</label><input type="number" id="setBal" step="any" inputmode="decimal"></div>
-      <button class="btn btn-ghost btn-sm" id="saveBal">Save</button>
+      <h3>Accounts</h3>
+      <div id="setAccounts"></div>
+      <button class="btn btn-ghost btn-sm" id="setNewAccount" style="margin-top:10px">＋ New account</button>
     </div>
     <div class="card">
       <h3>AI (optional)</h3>
@@ -487,7 +528,8 @@
       <button class="btn btn-ghost btn-block" id="tmImportBtn" style="margin-bottom:6px">📸 Import numbers from screenshot <span style="font-weight:400;color:var(--text-faint)">— chart or broker fills</span></button>
       <input type="file" id="tmImportFile" accept="image/*" style="display:none">
       <div id="tmExtractCard" style="display:none"></div>
-      <div class="row2" style="margin-top:8px">
+      <div class="field" style="margin-top:8px"><label>Account</label><select id="tmAccount"></select></div>
+      <div class="row2">
         <div class="field"><label>Market</label>
           <select id="tmMarket"><option>FUTURES</option><option>STOCK</option><option>CRYPTO</option><option>FOREX</option></select>
         </div>
@@ -573,6 +615,7 @@
         <textarea id="manualText" placeholder="Before the trade I was watching the open... I entered because... during the trade I felt..."></textarea>
         <button class="btn btn-ghost btn-sm" id="summarizeManual" style="margin-top:8px">Summarize ↓</button>
       </div>
+      <div class="field"><label>Account</label><select id="vAccount"></select></div>
       <div class="row3">
         <div class="field"><label>Symbol</label><input type="text" id="vSymbol" autocapitalize="characters" placeholder="MNQ"></div>
         <div class="field"><label>Direction</label>
@@ -580,13 +623,14 @@
         </div>
         <div class="field"><label>P&amp;L ($)</label><input type="number" id="vPnl" step="any" inputmode="decimal"></div>
       </div>
-      <div class="field"><label style="color:var(--violet)">Before the trade</label><textarea id="vBefore"></textarea></div>
-      <div class="field"><label style="color:var(--teal)">Why I entered</label><textarea id="vWhy"></textarea></div>
-      <div class="field"><label style="color:var(--amber)">During the trade</label><textarea id="vDuring"></textarea></div>
-      <div class="field"><label>General</label><textarea id="vGeneral"></textarea></div>
-      <div class="row2">
-        <div class="field"><label style="color:var(--teal)">Pros</label><textarea id="vPros"></textarea></div>
-        <div class="field"><label style="color:var(--red)">Cons</label><textarea id="vCons"></textarea></div>
+      <label style="display:block;font-size:11px;font-weight:700;letter-spacing:0.8px;text-transform:uppercase;color:var(--text-dim);margin-bottom:6px">Debrief — scroll &amp; edit</label>
+      <div class="notebook">
+        <div class="nb-sec nb-before"><h4>🌅 Before the trade</h4><textarea class="nb-ta" id="vBefore" placeholder="what you did / how you felt before entering…"></textarea></div>
+        <div class="nb-sec nb-why"><h4>🎯 Why I entered</h4><textarea class="nb-ta" id="vWhy" placeholder="the setup / reason for the entry…"></textarea></div>
+        <div class="nb-sec nb-during"><h4>💓 During the trade</h4><textarea class="nb-ta" id="vDuring" placeholder="your state / emotions while in the trade…"></textarea></div>
+        <div class="nb-sec nb-general"><h4>📝 General</h4><textarea class="nb-ta" id="vGeneral" placeholder="anything else worth keeping…"></textarea></div>
+        <div class="nb-sec nb-pros"><h4>✓ Pros — keep doing</h4><textarea class="nb-ta" id="vPros" placeholder="one per line"></textarea></div>
+        <div class="nb-sec nb-cons"><h4>⚠ Cons — watch out</h4><textarea class="nb-ta" id="vCons" placeholder="one per line"></textarea></div>
       </div>
       <div class="field"><label>Discipline score: <span id="vDiscVal" style="color:var(--teal)">7</span>/10</label>
         <input type="range" id="vDisc" min="0" max="10" value="7" style="width:100%">
@@ -596,6 +640,29 @@
         <button class="btn btn-ghost" id="vDiscard" style="flex:1">Discard</button>
         <button class="btn btn-primary" id="vSave" style="flex:2">💾 Save</button>
       </div>
+    </div>
+  </div>
+</div>
+
+<!-- ============ ACCOUNT EDITOR SHEET ============ -->
+<div class="overlay" id="acctOverlay">
+  <div class="sheet">
+    <div class="sheet-head"><h2 id="acctTitle">Account &amp; Transactions</h2><button class="x-btn" data-close="acctOverlay">✕</button></div>
+    <div class="acct-bal-display">
+      <div class="l">Account balance</div>
+      <div class="v" id="acctBalV">$0</div>
+      <div class="sub" id="acctBalSub"></div>
+    </div>
+    <div class="field"><label>Name</label><input type="text" id="acctName" placeholder="April 26"></div>
+    <div class="primary-check" id="acctPrimary"><span class="box">✓</span><span style="font-size:14px">Primary account</span></div>
+    <div class="field"><label>Transactions</label>
+      <div id="acctTx"></div>
+      <button class="add-exec" id="acctAddTx" title="Add transaction">+</button>
+    </div>
+    <div class="sheet-foot">
+      <button class="btn" id="acctDelete" style="background:var(--red-soft);color:var(--red);border:1px solid rgba(244,88,122,0.35)">Delete</button>
+      <button class="btn btn-ghost" id="acctNew" style="flex:1">＋ New</button>
+      <button class="btn btn-blue" id="acctSave" style="flex:1.4">Save</button>
     </div>
   </div>
 </div>
@@ -650,12 +717,37 @@ const store = (() => {
 let trades = store.get('tape.trades', []);
 let settings = store.get('tape.settings', { startingBalance: 50000 });
 
+// ---------------- Accounts ----------------
+let accounts = store.get('tape.accounts', null);
+if (!accounts || !accounts.length) {
+  const bal = (settings && parseFloat(settings.startingBalance)) || 50000;
+  accounts = [{
+    id: 'acc_main', name: 'Main', currency: 'USD', primary: true,
+    transactions: [{ id: 'tx_seed', type: 'DEPOSIT', date: Date.now(), amount: bal }],
+    createdAt: Date.now()
+  }];
+  store.set('tape.accounts', accounts);
+}
+function saveAccounts() { store.set('tape.accounts', accounts); }
+function primaryAccount() { return accounts.find(a => a.primary) || accounts[0]; }
+function accountById(id) { return accounts.find(a => a.id === id) || primaryAccount(); }
+function tradeAccountId(t) { return (t.accountId && accounts.some(a => a.id === t.accountId)) ? t.accountId : primaryAccount().id; }
+// cash base = net of deposits/withdrawals
+function depositsNet(a) { return (a.transactions || []).reduce((s, tx) => s + (tx.type === 'WITHDRAWAL' ? -1 : 1) * (num(tx.amount) || 0), 0); }
+function accountRealizedPnl(a) { return closedTrades().filter(x => tradeAccountId(x.t) === a.id).reduce((s, x) => s + x.c.pnl, 0); }
+function accountEquity(a) { return depositsNet(a) + accountRealizedPnl(a); }
+function accountOpenRisk(a) {
+  return trades.map(withCalc).filter(x => tradeAccountId(x.t) === a.id && x.c.status === 'OPEN' && x.c.openQty > 0 && num(x.t.plannedStop) != null && x.c.avgEntry != null)
+    .reduce((s, x) => s + Math.abs(x.c.avgEntry - num(x.t.plannedStop)) * (x.t.market === 'FUTURES' ? (num(x.t.pointValue) || 1) : 1) * x.c.openQty, 0);
+}
+function totalStartBalance() { return accounts.reduce((s, a) => s + depositsNet(a), 0); }
+
 // migrate v1 voice-only entries → trades
 (function migrate() {
   const old = store.get('tape.entries', null);
   if (old && old.length) {
     for (const e of old) trades.push({
-      id: e.id, createdAt: e.ts, market: 'FUTURES', symbol: e.symbol, direction: e.direction,
+      id: e.id, createdAt: e.ts, market: 'FUTURES', symbol: e.symbol, direction: e.direction, accountId: 'acc_main',
       plannedTarget: null, plannedStop: null,
       tickSize: null, tickValue: null, pointValue: (PRESETS[baseSymbol(e.symbol)] || {}).pointValue ?? null,
       executions: [], tags: [], notes: e.general || '', confidence: null,
@@ -714,7 +806,7 @@ function calc(t) {
     if (t.manualPnl != null) { res.pnl = t.manualPnl; res.status = 'CLOSED'; res.closeTs = t.createdAt; }
     const pe = num(t.plannedEntry), ps = num(t.plannedStop), pt = num(t.plannedTarget);
     if (pe != null && ps != null && pt != null && pe !== ps) res.plannedR = Math.abs(pt - pe) / Math.abs(pe - ps);
-    res.pnlPct = res.pnl != null ? res.pnl / (settings.startingBalance || 1) * 100 : null;
+    res.pnlPct = res.pnl != null ? res.pnl / (totalStartBalance() || 1) * 100 : null;
     return res;
   }
   const dir = t.direction || (ex[0].action === 'BUY' ? 'LONG' : 'SHORT');
@@ -769,12 +861,44 @@ function periodRange(p) {
 //  DASHBOARD
 // ============================================================
 let dashPeriod = 'all';
+let dashAccount = 'ALL';
+function inScope(x) { return dashAccount === 'ALL' || tradeAccountId(x.t) === dashAccount; }
+function scopeStartBalance() { return dashAccount === 'ALL' ? totalStartBalance() : depositsNet(accountById(dashAccount)); }
+
+function renderAccounts() {
+  // account scope pills
+  const pillWrap = $('acctPills');
+  if (pillWrap) {
+    if (!accounts.some(a => a.id === dashAccount)) if (dashAccount !== 'ALL') dashAccount = 'ALL';
+    pillWrap.innerHTML = '<button data-a="ALL" class="' + (dashAccount === 'ALL' ? 'active' : '') + '">All accounts</button>' +
+      accounts.map(a => '<button data-a="' + a.id + '" class="' + (dashAccount === a.id ? 'active' : '') + '">' + (a.primary ? '★ ' : '') + esc(a.name) + '</button>').join('');
+    pillWrap.querySelectorAll('button').forEach(btn => btn.onclick = () => { dashAccount = btn.dataset.a; renderDash(); });
+  }
+  // account summary cards
+  const wrap = $('acctSummary');
+  if (!wrap) return;
+  const totalEq = accounts.reduce((s, a) => s + accountEquity(a), 0);
+  const totalRisk = accounts.reduce((s, a) => s + accountOpenRisk(a), 0);
+  wrap.innerHTML =
+    accounts.map(a => {
+      const eq = accountEquity(a), rp = accountRealizedPnl(a), risk = accountOpenRisk(a);
+      return '<div class="acct-row" onclick="openAccount(\'' + a.id + '\')">' +
+        '<div class="acct-name">' + (a.primary ? '<span class="star">★</span>' : '') + esc(a.name) + '</div>' +
+        '<div class="acct-nums">' +
+          '<div class="acct-eq">$' + eq.toLocaleString(undefined, { maximumFractionDigits: 0 }) + '</div>' +
+          '<div class="acct-sub ' + (rp >= 0 ? 'win-c' : 'loss-c') + '">' + (rp ? fmt$(round2(rp)) : '—') + (risk ? ' · <span style="color:var(--amber)">' + fmt$p(risk) + ' risk</span>' : '') + '</div>' +
+        '</div><span class="chev" style="color:var(--text-faint)">›</span></div>';
+    }).join('') +
+    '<div class="acct-foot"><span>Combined equity <b class="mono">$' + totalEq.toLocaleString(undefined, { maximumFractionDigits: 0 }) + '</b>' + (totalRisk ? ' · active risk <b class="mono" style="color:var(--amber)">' + fmt$p(totalRisk) + '</b>' : '') + '</span>' +
+    '<button class="btn btn-ghost btn-sm" onclick="openAccount(null)">＋ New account</button></div>';
+}
 
 function renderDash() {
+  renderAccounts();
   const [a, b] = periodRange(dashPeriod);
-  const all = closedTrades();
+  const all = closedTrades().filter(inScope);
   const rows = all.filter(x => x.c.closeTs >= a && x.c.closeTs < b).sort((x, y) => x.c.closeTs - y.c.closeTs);
-  const balance = settings.startingBalance + all.reduce((s, x) => s + x.c.pnl, 0);
+  const balance = scopeStartBalance() + all.reduce((s, x) => s + x.c.pnl, 0);
   $('balV').textContent = '$' + balance.toLocaleString(undefined, { maximumFractionDigits: 2 });
   const labels = { today: 'today', week: 'this wk', month: 'this mo', year: 'this yr', lastyear: 'last yr', all: 'all time' };
   $('netLbl').textContent = '(' + labels[dashPeriod] + ')';
@@ -806,7 +930,7 @@ function renderDash() {
   const avgR = rVals.length ? rVals.reduce((s, v) => s + v, 0) / rVals.length : null;
   const expR = avgR; // expectancy in R = mean realized R
 
-  const pctOf = v => v == null ? '' : ' <small>(' + (v / (settings.startingBalance || 1) * 100).toFixed(2) + '%)</small>';
+  const pctOf = v => v == null ? '' : ' <small>(' + (v / (scopeStartBalance() || 1) * 100).toFixed(2) + '%)</small>';
   const kpis = [
     ['Win rate', winRate == null ? '—' : Math.round(winRate * 100) + '%', winRate == null ? '' : (winRate >= 0.5 ? 'win-c' : 'loss-c')],
     ['Expectancy', expectancy == null ? '—' : fmt$(round2(expectancy)) + (expR != null ? ' <small>(' + expR.toFixed(2) + 'R)</small>' : ''), expectancy == null ? '' : (expectancy >= 0 ? 'win-c' : 'loss-c')],
@@ -840,9 +964,9 @@ function renderEquity(rows) {
     return;
   }
   const W = 640, H = 230, padL = 8, padR = 8, padT = 14, padB = 22;
-  let bal = settings.startingBalance;
+  let bal = scopeStartBalance();
   // start the curve at the balance entering the period
-  const all = closedTrades().sort((x, y) => x.c.closeTs - y.c.closeTs);
+  const all = closedTrades().filter(inScope).sort((x, y) => x.c.closeTs - y.c.closeTs);
   for (const x of all) { if (x.c.closeTs < rows[0].c.closeTs) bal += x.c.pnl; }
   eqPts = [{ ts: rows[0].c.closeTs - 1, v: bal, sym: 'start' }];
   for (const x of rows) { bal = round2(bal + x.c.pnl); eqPts.push({ ts: x.c.closeTs, v: bal, sym: x.t.symbol || '', pnl: x.c.pnl }); }
@@ -910,6 +1034,78 @@ function renderRHist(rVals) {
 }
 
 // ============================================================
+//  ACCOUNT EDITOR
+// ============================================================
+let acctDraft = null;
+
+function openAccount(id) {
+  const existing = id ? accounts.find(a => a.id === id) : null;
+  acctDraft = existing
+    ? JSON.parse(JSON.stringify(existing))
+    : { id: 'acc_' + uid(), name: 'Account ' + (accounts.length + 1), currency: 'USD', primary: accounts.length === 0, transactions: [{ id: uid(), type: 'DEPOSIT', date: Date.now(), amount: 50000 }], createdAt: Date.now() };
+  acctDraft._isNew = !existing;
+  $('acctTitle').textContent = existing ? 'Account & Transactions' : 'New Account';
+  $('acctName').value = acctDraft.name || '';
+  setAcctPrimary(!!acctDraft.primary);
+  $('acctDelete').style.display = (existing && accounts.length > 1) ? '' : 'none';
+  renderTxRows();
+  $('acctOverlay').classList.add('show');
+}
+window.openAccount = openAccount;
+
+function setAcctPrimary(on) {
+  acctDraft.primary = on;
+  $('acctPrimary').classList.toggle('on', on);
+  $('acctPrimary').querySelector('.box').textContent = on ? '✓' : '';
+}
+
+function acctDraftBalance() {
+  const realized = acctDraft._isNew ? 0 : accountRealizedPnl(accounts.find(a => a.id === acctDraft.id) || { id: '' });
+  const cash = (acctDraft.transactions || []).reduce((s, tx) => s + (tx.type === 'WITHDRAWAL' ? -1 : 1) * (num(tx.amount) || 0), 0);
+  return { cash, realized, equity: cash + realized };
+}
+
+function renderTxRows() {
+  const b = acctDraftBalance();
+  $('acctBalV').textContent = '$' + b.equity.toLocaleString(undefined, { maximumFractionDigits: 2 });
+  $('acctBalSub').textContent = b.realized ? ('deposits $' + b.cash.toLocaleString() + ' ' + (b.realized >= 0 ? '+' : '−') + '$' + Math.abs(round2(b.realized)).toLocaleString() + ' trading P&L') : ('net deposits $' + b.cash.toLocaleString());
+  $('acctTx').innerHTML = acctDraft.transactions.map((tx, i) =>
+    '<div class="tx-row">' +
+      (acctDraft.transactions.length > 1 ? '<button class="del" onclick="rmTx(' + i + ')">✕</button>' : '') +
+      '<div class="tx-grid">' +
+        '<div><label>Type</label><button class="tx-toggle ' + tx.type + '" onclick="flipTx(' + i + ')">' + tx.type + '</button></div>' +
+        '<div><label>Date</label><input type="date" value="' + toDateInput(tx.date) + '" onchange="setTx(' + i + ',\'date\',this.value)"></div>' +
+        '<div><label>Amount</label><input type="number" inputmode="decimal" step="any" value="' + (tx.amount ?? '') + '" onchange="setTx(' + i + ',\'amount\',this.value)"></div>' +
+      '</div></div>').join('');
+}
+function toDateInput(ms) {
+  const d = new Date(ms || Date.now()), p = n => String(n).padStart(2, '0');
+  return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate());
+}
+window.rmTx = i => { acctDraft.transactions.splice(i, 1); renderTxRows(); };
+window.flipTx = i => { acctDraft.transactions[i].type = acctDraft.transactions[i].type === 'DEPOSIT' ? 'WITHDRAWAL' : 'DEPOSIT'; renderTxRows(); };
+window.setTx = (i, k, v) => {
+  if (k === 'date') { const t = new Date(v + 'T12:00').getTime(); if (!isNaN(t)) acctDraft.transactions[i].date = t; }
+  else acctDraft.transactions[i].amount = v === '' ? null : parseFloat(v);
+  renderTxRows();
+};
+
+function saveAccount() {
+  acctDraft.name = $('acctName').value.trim() || 'Account';
+  acctDraft.transactions = acctDraft.transactions.filter(tx => num(tx.amount) != null);
+  if (!acctDraft.transactions.length) acctDraft.transactions = [{ id: uid(), type: 'DEPOSIT', date: Date.now(), amount: 0 }];
+  if (acctDraft.primary) accounts.forEach(a => { if (a.id !== acctDraft.id) a.primary = false; });
+  else if (!accounts.some(a => a.primary && a.id !== acctDraft.id)) acctDraft.primary = true; // must have one primary
+  const i = accounts.findIndex(a => a.id === acctDraft.id);
+  const clean = { ...acctDraft }; delete clean._isNew;
+  if (i >= 0) accounts[i] = clean; else accounts.push(clean);
+  saveAccounts();
+  $('acctOverlay').classList.remove('show');
+  refreshAll();
+  toast('Account saved ✓');
+}
+
+// ============================================================
 //  TRADES LIST
 // ============================================================
 let tradeFilter = 'ALL';
@@ -949,7 +1145,7 @@ let draft = null; // working copy while sheet is open
 
 function newDraft() {
   return {
-    id: uid(), createdAt: Date.now(), market: 'FUTURES', symbol: '', direction: null,
+    id: uid(), createdAt: Date.now(), accountId: primaryAccount().id, market: 'FUTURES', symbol: '', direction: null,
     plannedEntry: null, plannedTarget: null, plannedStop: null, tickSize: 0.25, tickValue: 0.5, pointValue: 2,
     executions: [{ id: uid(), action: 'BUY', qty: null, price: null, fee: 0, ts: Date.now(), source: 'manual' }],
     tags: [], notes: '', confidence: 5,
@@ -961,6 +1157,8 @@ function newDraft() {
 function openTradeModal(existing) {
   draft = existing ? JSON.parse(JSON.stringify(existing)) : newDraft();
   $('tmTitle').textContent = existing ? 'Edit Trade' : 'New Trade';
+  $('tmAccount').innerHTML = accounts.map(a => '<option value="' + a.id + '">' + esc(a.name) + (a.primary ? ' ★' : '') + '</option>').join('');
+  $('tmAccount').value = tradeAccountId(draft);
   $('tmMarket').value = draft.market || 'FUTURES';
   $('tmSymbol').value = draft.symbol || '';
   setTmDir(draft.direction);
@@ -1097,6 +1295,7 @@ $('tmShotFile').onchange = async ev => {
 
 // ---- save draft ----
 function saveDraft() {
+  draft.accountId = $('tmAccount').value;
   draft.market = $('tmMarket').value;
   draft.symbol = $('tmSymbol').value.trim().toUpperCase();
   draft.plannedEntry = num($('tmEntry').value);
@@ -1502,22 +1701,28 @@ let pendingEngine = 'local', vDirVal = null;
 
 function localSummarize(text) {
   const out = { before: [], why: [], during: [], general: [], pros: [], cons: [] };
-  const sentences = text.replace(/\s+/g, ' ').split(/(?<=[.!?])\s+|,\s+(?=so |then |and then )/i).map(s => s.trim()).filter(s => s.length > 2);
+  const sentences = text.replace(/\s+/g, ' ').split(/(?<=[.!?])\s+|,\s+(?=so |then |and then |but |because )/i).map(s => s.trim()).filter(s => s.length > 2);
   const R = {
-    cons: /\b(mistake|shouldn'?t|should have|too early|too late|fomo|revenge|chas(ed|ing)|moved my stop|widened|oversiz|over-siz|hesitat|panic|impulsiv|broke my rule|no plan|didn'?t wait|forced|greedy|tilt(ed)?|averag(ed|ing) down|regret)\b/i,
-    pros: /\b(proud|did well|good job|followed (the |my )?plan|stuck to|patient|patien(ce|t)|disciplined|waited for|took profit as planned|respected (the |my )?stop|good entry|well managed|managed .* well|cut (it|the loss) quickly|sized correctly|right size)\b/i,
-    before: /\b(before (the )?trade|pre-?market|this morning|earlier|last night|prepared|preparation|watchlist|slept|woke up|coffee|been watching|was watching|leading up|prior to)\b/i,
-    why: /\b(entered because|i entered|entry was|took the trade|setup|signal|break(out|down)|support|resistance|pullback|retest|trend|level|liquidity|sweep|fvg|order block|reason (i|for)|confluence|vwap|moving average)\b/i,
-    during: /\b(during the trade|while (i was )?in|i felt|feeling|felt|nervous|anxious|calm|confident|scared|stress|heart|hands|sweat|tempted|urge|watched every tick|couldn'?t look|emotion)\b/i
+    cons: /\b(mistake|shouldn'?t|should('ve| have)|too (early|late|big|small)|fomo|revenge|chas(ed|ing)|moved my stop|widened|oversiz|over-siz|hesitat|panic|impulsiv|broke (my|the) rule|no plan|didn'?t wait|forced|greedy|tilt(ed)?|averag(ed|ing) down|regret|gave (back|up)|cut (it|the winner) (short|early)|jumped in|over-?traded|second guess)\b/i,
+    pros: /\b(proud|did well|good job|nailed|clean|follow(ed)? (the |my )?plan|stuck to|patient|patien(ce|t)|discipline(d)?|waited (for|patiently)|took profit as planned|respect(ed)? (the |my )?stop|good entry|well managed|managed .* well|cut (it|the loss) quickly|sized (correctly|right)|right size|let (it|the winner) (run|work)|stopped (trading|for the day)|no revenge|held (my )?discipline)\b/i,
+    before: /\b(before (the )?trade|pre-?market|this morning|earlier|last night|yesterday|overnight|prepared|preparation|prep\b|routine|watchlist|marked|slept|woke up|rested|coffee|been watching|was watching|leading up|prior to|plan(ned)? (the|for)|reviewed|news|premarket)\b/i,
+    why: /\b(enter(ed)? because|i (entered|took|got in|bought|shorted|went)|entry (was|on)|took the trade|reason (i|for|was)|setup|signal|break(out|down)|support|resistance|pull ?back|retest|reclaim|trend|level|liquidity|sweep|fvg|order block|confluence|vwap|moving average|value area|range|bounce|reversal|continuation|momentum|volume|opening range|orb)\b/i,
+    during: /\b(during (the )?trade|while (i was )?(in|holding)|in the trade|i felt|feeling|felt|nervous|anxious|calm|confident|scared|stress|heart|hands|sweat|tempted|urge|watched every tick|couldn'?t look|emotion|held|holding|managed|trailed|scaled|added|moved to breakeven|let it (run|work)|watched it|checked)\b/i
   };
+  // 1) narrative bucket per sentence
   for (const s of sentences) {
-    if (R.cons.test(s)) out.cons.push(s);
-    else if (R.pros.test(s)) out.pros.push(s);
-    else if (R.before.test(s)) out.before.push(s);
+    if (R.before.test(s)) out.before.push(s);
     else if (R.during.test(s)) out.during.push(s);
     else if (R.why.test(s)) out.why.push(s);
     else out.general.push(s);
+    // 2) pros/cons overlay (a sentence can also be a pro/con)
+    if (R.cons.test(s)) out.cons.push(s);
+    else if (R.pros.test(s)) out.pros.push(s);
   }
+  // 3) fallbacks so sections aren't left empty when content clearly exists
+  if (!out.before.length && sentences.length) out.before.push(sentences[0]);
+  if (!out.why.length) { const s = sentences.find(x => /\b(entered|took|bought|short|long|setup|because|entry)\b/i.test(x)); if (s && !out.before.includes(s)) out.why.push(s); }
+  if (!out.during.length) { const s = sentences.find(x => /\b(felt|calm|nervous|held|managed|watched|during|in the trade)\b/i.test(x)); if (s) out.during.push(s); }
   const symM = text.match(/\b(MNQ|MES|MYM|NQ|ES|YM|MGC|MCL|SPY|QQQ|BTC|ETH)\b/i);
   const dirM = /\b(short(ed)?|went short)\b/i.test(text) ? 'SHORT' : (/\b(long|went long|bought)\b/i.test(text) ? 'LONG' : null);
   const pnlM = text.match(/\b(made|up|profit of|won|gained)\b[^.\d-]{0,12}\$?(\d[\d,]*\.?\d*)/i);
@@ -1525,6 +1730,9 @@ function localSummarize(text) {
   let pnl = null;
   if (pnlM) pnl = parseFloat(pnlM[2].replace(/,/g, ''));
   else if (lossM) pnl = -parseFloat(lossM[2].replace(/,/g, ''));
+  // keep general free of sentences pulled into a narrative section by a fallback
+  const claimed = new Set([...out.before, ...out.why, ...out.during]);
+  out.general = out.general.filter(s => !claimed.has(s));
   return {
     before: out.before.join(' '), why: out.why.join(' '), during: out.during.join(' '),
     general: out.general.join(' '), pros: out.pros, cons: out.cons,
@@ -1535,10 +1743,12 @@ function localSummarize(text) {
 async function claudeSummarize(text) {
   const key = store.get('tape.apikey', '');
   if (!key) return null;
-  const sys = 'You summarize a trader\'s spoken post-trade debrief. Respond ONLY with JSON, no prose, no markdown fences.\n' +
+  const sys = 'You summarize a trader\'s spoken post-trade debrief into a structured journal. Respond ONLY with JSON, no prose, no markdown fences.\n' +
     'Schema: {"before":string,"why":string,"during":string,"general":string,"pros":string[],"cons":string[],"symbol":string|null,"direction":"LONG"|"SHORT"|null,"pnl":number|null}\n' +
-    '- "before": what they did/felt before the trade. "why": entry reason. "during": emotional/behavioral state in the trade. "general": everything else worth keeping.\n' +
-    '- pros/cons: short bullet phrases about their BEHAVIOR (process, not outcome). Missing field -> "" or [] or null. Keep the trader\'s voice, first person.';
+    '- "before": what they did/felt/prepared before entering. "why": the entry reason/setup. "during": their emotional & behavioral state while in the trade. "general": anything else worth keeping (result, lessons, context).\n' +
+    '- Make a genuine effort to populate before, why, during AND general from the transcript, inferring reasonably from context — do not leave a section empty if the debrief contains anything relevant to it. Only use "" when the trader truly said nothing about that section.\n' +
+    '- pros/cons: short bullet phrases about their BEHAVIOR/process (not the win/loss outcome). \n' +
+    '- Keep the trader\'s own voice, first person. Preserve their wording where you can rather than paraphrasing heavily.';
   const r = await fetch('https://api.anthropic.com/v1/messages', {
     method: 'POST',
     headers: { 'content-type': 'application/json', 'x-api-key': key, 'anthropic-version': '2023-06-01', 'anthropic-dangerous-direct-browser-access': 'true' },
@@ -1622,13 +1832,22 @@ async function stopRecording() {
   showVoiceReview(text, s);
 }
 
+function fillVAccounts(sel) {
+  $('vAccount').innerHTML = accounts.map(a => '<option value="' + a.id + '">' + esc(a.name) + (a.primary ? ' ★' : '') + '</option>').join('');
+  $('vAccount').value = sel || primaryAccount().id;
+}
+function autoGrow(el) { el.style.height = 'auto'; el.style.height = Math.max(24, el.scrollHeight) + 'px'; }
+function growNotebook() { document.querySelectorAll('#voiceReview .nb-ta').forEach(autoGrow); }
+
 function showManual() {
   $('recHero').style.display = 'none';
   $('voiceReview').style.display = 'block';
   $('manualField').style.display = 'block';
   ['vSymbol','vPnl','vBefore','vWhy','vDuring','vGeneral','vPros','vCons','manualText'].forEach(id => $(id).value = '');
+  fillVAccounts();
   setVDir(null);
   $('vEngineNote').textContent = '';
+  growNotebook();
 }
 
 function showVoiceReview(transcript, s) {
@@ -1647,10 +1866,12 @@ function showVoiceReview(transcript, s) {
   $('vPros').value = (s.pros || []).join('\n');
   $('vCons').value = (s.cons || []).join('\n');
   $('vEngineNote').textContent = pendingEngine === 'claude' ? '✨ Summarized by Claude' : '⚡ Summarized locally — add an API key in Settings for Claude-quality summaries';
+  fillVAccounts();
   if (voiceMode === 'fill') {
     const t = trades.find(x => x.id === voiceTradeId);
-    if (t) { $('vSymbol').value = t.symbol || $('vSymbol').value; if (t.direction) setVDir(t.direction); $('vPnl').value = calc(t).pnl ?? $('vPnl').value; }
+    if (t) { $('vSymbol').value = t.symbol || $('vSymbol').value; if (t.direction) setVDir(t.direction); $('vPnl').value = calc(t).pnl ?? $('vPnl').value; fillVAccounts(tradeAccountId(t)); }
   }
+  growNotebook();
 }
 
 function setVDir(v) {
@@ -1682,6 +1903,7 @@ function saveVoice() {
       if (data.general) t.notes = t.notes ? t.notes + '\n' + data.general : data.general;
       t.discipline = data.discipline;
       t.transcript = data.transcript;
+      t.accountId = $('vAccount').value || tradeAccountId(t);
       if (!t.symbol && data.symbol) t.symbol = data.symbol;
       if (!t.direction && data.direction) t.direction = data.direction;
       saveTrades(); refreshAll();
@@ -1693,6 +1915,7 @@ function saveVoice() {
   }
   const t = newDraft();
   t.executions = [];
+  t.accountId = $('vAccount').value || primaryAccount().id;
   t.symbol = data.symbol || '';
   t.direction = data.direction;
   t.manualPnl = data.pnl;
@@ -1880,11 +2103,12 @@ async function generatePeriodReview(rows) {
 //  SETTINGS / DATA
 // ============================================================
 function exportCsv() {
-  const cols = ['Symbol', 'Market', 'Direction', 'Status', 'Qty', 'AvgEntry', 'AvgExit', 'PnL', 'Fees', 'PlannedEntry', 'Target', 'StopLoss', 'RealizedR', 'OpenDate', 'CloseDate', 'Tags', 'Confidence', 'Discipline', 'Notes'];
+  const cols = ['Account', 'Symbol', 'Market', 'Direction', 'Status', 'Qty', 'AvgEntry', 'AvgExit', 'PnL', 'Fees', 'PlannedEntry', 'Target', 'StopLoss', 'RealizedR', 'OpenDate', 'CloseDate', 'Tags', 'Confidence', 'Discipline', 'Notes'];
   const q = v => '"' + String(v ?? '').replace(/"/g, '""') + '"';
   const lines = [cols.join(',')];
   for (const { t, c } of trades.map(withCalc)) {
     lines.push([
+      accountById(tradeAccountId(t)).name,
       t.symbol, t.market, c.dir, c.status, c.qty || '', c.avgEntry ?? '', c.avgExit ?? '',
       c.pnl ?? '', c.fees || '', t.plannedEntry ?? '', t.plannedTarget ?? '', t.plannedStop ?? '',
       c.realizedR != null ? c.realizedR.toFixed(2) : '',
@@ -1903,10 +2127,16 @@ function exportCsv() {
 // ---- demo data ----
 function loadDemo() {
   const day = 864e5, now = Date.now();
+  // seed a second (funded/eval) account for the summary
+  if (!accounts.some(a => a.id === 'acc_eval')) {
+    accounts.push({ id: 'acc_eval', name: 'Apex Eval', currency: 'USD', primary: false,
+      transactions: [{ id: uid(), type: 'DEPOSIT', date: now - 20 * day, amount: 50000 }], createdAt: now - 20 * day });
+    saveAccounts();
+  }
   const mk = (dAgo, sym, dir, target, stop, fills, journal) => {
     const p = PRESETS[sym] || { tickSize: 0.25, tickValue: 0.5, pointValue: 2 };
     return {
-      id: uid(), createdAt: now - dAgo * day, market: 'FUTURES', symbol: sym, direction: dir,
+      id: uid(), createdAt: now - dAgo * day, accountId: (journal.acct || primaryAccount().id), market: 'FUTURES', symbol: sym, direction: dir,
       plannedTarget: target, plannedStop: stop, tickSize: p.tickSize, tickValue: p.tickValue, pointValue: p.pointValue,
       executions: fills.map((f, i) => ({ id: uid(), action: f[0], qty: f[1], price: f[2], fee: f[3] ?? 0.75, ts: now - dAgo * day + (i * 14 + 4) * 60000, source: 'manual' })),
       tags: journal.tags || [], notes: journal.notes || '', confidence: journal.conf ?? 6,
@@ -1951,7 +2181,7 @@ function loadDemo() {
       cons: []
     }),
     mk(4.2, 'NQ', 'SHORT', 23050, 23140, [['SELL', 1, 23125], ['BUY', 1, 23140.5]], {
-      tags: ['revenge'], conf: 3, disc: 3,
+      acct: 'acc_eval', tags: ['revenge'], conf: 3, disc: 3,
       before: 'Already frustrated from a missed trade earlier in the morning.',
       why: 'Revenge-shorted the bounce with no setup, just wanted the money back.',
       during: 'Heart racing, angry, averaged down once — completely against my rules.',
@@ -1976,7 +2206,7 @@ function loadDemo() {
       notes: 'Good loss. The setup was right, the outcome wasn\'t.'
     }),
     mk(12.6, 'MGC', 'LONG', 3355, 3341, [['BUY', 1, 3345.2], ['SELL', 1, 3352.4]], {
-      tags: ['breakout'], conf: 7, disc: 8,
+      acct: 'acc_eval', tags: ['breakout'], conf: 7, disc: 8,
       before: 'Watched gold consolidate all morning.',
       why: 'Breakout of a 4-hour range with momentum.',
       during: 'Relaxed — small size, clear invalidation.',
@@ -2006,7 +2236,17 @@ function loadDemo() {
 //  WIRING
 // ============================================================
 function refreshAll() {
-  renderDash(); renderTrades(); renderCal(); renderInsights(); renderStreak();
+  renderDash(); renderTrades(); renderCal(); renderInsights(); renderStreak(); renderSetAccounts();
+}
+function renderSetAccounts() {
+  const el = $('setAccounts');
+  if (!el) return;
+  el.innerHTML = accounts.map(a =>
+    '<div class="acct-row" onclick="openAccount(\'' + a.id + '\')">' +
+      '<div class="acct-name">' + (a.primary ? '<span class="star">★</span>' : '') + esc(a.name) + '</div>' +
+      '<div class="acct-nums"><div class="acct-eq">$' + accountEquity(a).toLocaleString(undefined, { maximumFractionDigits: 0 }) + '</div>' +
+      '<div class="acct-sub" style="color:var(--text-faint)">' + (a.transactions || []).length + ' txn · ' + (a.market || 'USD') + '</div></div>' +
+      '<span class="chev" style="color:var(--text-faint)">›</span></div>').join('');
 }
 function renderStreak() {
   const days = new Set(trades.filter(t => t.transcript || t.discipline != null).map(t => new Date(t.createdAt).toDateString()));
@@ -2126,15 +2366,26 @@ $('vSave').onclick = () => {
   saveVoice();
 };
 $('vDiscard').onclick = () => $('voiceOverlay').classList.remove('show');
-// settings
-$('setBal').value = settings.startingBalance;
-$('saveBal').onclick = () => {
-  const v = num($('setBal').value);
-  if (v == null || v <= 0) { toast('Enter a valid balance'); return; }
-  settings.startingBalance = v;
-  store.set('tape.settings', settings);
-  refreshAll(); toast('Balance saved ✓');
+document.querySelectorAll('#voiceReview .nb-ta').forEach(ta => ta.addEventListener('input', () => autoGrow(ta)));
+// account editor
+$('acctPrimary').onclick = () => setAcctPrimary(!acctDraft.primary);
+$('acctAddTx').onclick = () => { acctDraft.transactions.push({ id: uid(), type: 'DEPOSIT', date: Date.now(), amount: null }); renderTxRows(); };
+$('acctSave').onclick = saveAccount;
+$('acctNew').onclick = () => openAccount(null);
+$('acctDelete').onclick = () => {
+  if (accounts.length <= 1) { toast('Keep at least one account'); return; }
+  if (!confirm('Delete "' + acctDraft.name + '"? Trades in it move to your primary account.')) return;
+  const wasPrimary = acctDraft.primary;
+  accounts = accounts.filter(a => a.id !== acctDraft.id);
+  if (wasPrimary && accounts.length) accounts[0].primary = true;
+  const dest = primaryAccount().id;
+  trades.forEach(t => { if (t.accountId === acctDraft.id) t.accountId = dest; });
+  saveAccounts(); saveTrades();
+  $('acctOverlay').classList.remove('show');
+  refreshAll(); toast('Account deleted');
 };
+$('setNewAccount').onclick = () => openAccount(null);
+// settings
 $('apiKey').value = store.get('tape.apikey', '');
 if ($('apiKey').value) $('keyStatus').textContent = 'Key saved ✓';
 $('saveKey').onclick = () => {
@@ -2145,7 +2396,7 @@ $('saveKey').onclick = () => {
 $('loadDemo').onclick = loadDemo;
 $('exportCsv').onclick = exportCsv;
 $('exportJson').onclick = () => {
-  const blob = new Blob([JSON.stringify({ settings, trades }, null, 2)], { type: 'application/json' });
+  const blob = new Blob([JSON.stringify({ settings, accounts, trades }, null, 2)], { type: 'application/json' });
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob); a.download = 'tape-journal-backup.json'; a.click();
   URL.revokeObjectURL(a.href);
@@ -2158,11 +2409,11 @@ $('importFile').onchange = ev => {
   rd.onload = () => {
     try {
       const data = JSON.parse(rd.result);
-      if (Array.isArray(data.trades)) { trades = data.trades; if (data.settings) settings = data.settings; }
+      if (Array.isArray(data.trades)) { trades = data.trades; if (data.settings) settings = data.settings; if (Array.isArray(data.accounts) && data.accounts.length) accounts = data.accounts; }
       else if (Array.isArray(data)) trades = data;
       else throw new Error('bad format');
-      saveTrades(); store.set('tape.settings', settings);
-      $('setBal').value = settings.startingBalance;
+      if (!accounts.some(a => a.primary)) accounts[0].primary = true;
+      saveTrades(); saveAccounts(); store.set('tape.settings', settings);
       refreshAll(); toast('Imported ' + trades.length + ' trades ✓');
     } catch (e) { toast('Import failed: not a TAPE backup'); }
   };
