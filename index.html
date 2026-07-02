@@ -244,6 +244,9 @@
   .nb-pros h4 { color: var(--teal); } .nb-cons h4 { color: var(--red); }
   .nb-ta { width: 100%; background: none; border: none; color: var(--text); font-size: 14.5px; line-height: 1.55; font-family: inherit; outline: none; resize: none; padding: 0; min-height: 24px; overflow: hidden; }
   .nb-ta::placeholder { color: var(--text-faint); font-style: italic; }
+  .style-chips { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; }
+  .style-chips button { background: rgba(255,255,255,0.05); border: 1px solid var(--card-border); color: var(--text-dim); padding: 7px 12px; border-radius: 99px; font-size: 12.5px; font-weight: 700; cursor: pointer; font-family: inherit; }
+  .style-chips button.active { background: var(--grad); color: #06131a; border-color: transparent; }
   .xchips { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0; }
   .xchip { font-family: var(--mono); font-size: 12px; font-weight: 700; padding: 5px 10px; border-radius: 8px; border: 1px solid; }
   .chip-g { background: var(--teal-soft); color: var(--teal); border-color: rgba(45,212,191,0.4); }
@@ -491,13 +494,11 @@
       <button class="btn btn-ghost btn-sm" id="saveKey">Save key</button>
       <span id="keyStatus" style="font-size:12.5px;color:var(--text-faint);margin-inline-start:10px"></span>
       <div class="field" style="margin-top:14px"><label>Summary style — how every AI summary should sound</label>
-        <textarea id="styleBox" style="min-height:88px" placeholder="e.g. military after-action report: clipped, precise, exact about feelings and actions"></textarea>
+        <div class="style-chips" id="styleChips"></div>
+        <textarea id="styleBox" style="min-height:82px" placeholder="tap a preset above, or write your own voice here"></textarea>
       </div>
-      <div style="display:flex;gap:8px;flex-wrap:wrap">
-        <button class="btn btn-ghost btn-sm" id="saveStyle">Save style</button>
-        <button class="btn btn-ghost btn-sm" id="resetStyle">Reset to military default</button>
-      </div>
-      <p style="font-size:11.5px;color:var(--text-faint);margin-top:8px">Applies to debrief summaries, trade analysis and period reviews so they all read in one voice.</p>
+      <button class="btn btn-ghost btn-sm" id="saveStyle">Save custom style</button>
+      <p style="font-size:11.5px;color:var(--text-faint);margin-top:8px">Tap a preset for one-tap switching, or edit the text for your own voice. Applies to debrief summaries, trade analysis and period reviews so they all read alike.</p>
     </div>
     <div class="card">
       <h3>Data</h3>
@@ -1707,13 +1708,18 @@ let voiceMode = 'quick';   // 'quick' = standalone entry, 'fill' = fill a trade'
 let voiceTradeId = null;
 let pendingEngine = 'local', vDirVal = null;
 
-// ---- Shared debrief STYLE (used by every AI summary so they read the same) ----
-const STYLE_DEFAULT =
-  "Style: military after-action report (AAR). Clipped, precise, disciplined. " +
-  "Short declarative sentences — no filler, no hedging, no 'you know / kind of / I guess'. " +
-  "Be exact about the specific ACTION taken and the specific FEELING/STATE reported (name the emotion). " +
-  "First person, the trader's own voice, but terse and factual like a soldier logging a mission. " +
-  "Even if the trader rambles or tells a long story, compress it into a tight, accurate summary.";
+// ---- Shared debrief STYLE presets (used by every AI summary so they read the same) ----
+const STYLE_PRESETS = {
+  military: { label: 'Military', emoji: '🎖️', text:
+    "Style: military after-action report (AAR). Clipped, precise, disciplined. Short declarative sentences — no filler, no hedging, no 'you know / kind of / I guess'. Be exact about the specific ACTION taken and the specific FEELING/STATE reported (name the emotion). First person, the trader's own voice, but terse and factual like a soldier logging a mission. Compress any rambling into a tight, accurate summary." },
+  coach: { label: 'Coach', emoji: '💪', text:
+    "Style: a supportive but honest trading coach. Warm, encouraging, plain language. Note what went well before what went wrong, but never sugar-coat mistakes. Be specific about the action taken and the feeling behind it. First person, the trader's own voice, constructive and motivating. Compress any rambling into a clear, encouraging summary." },
+  neutral: { label: 'Neutral log', emoji: '📋', text:
+    "Style: a plain factual trading journal. Neutral, matter-of-fact, past tense. No drama, minimal adjectives. State the action taken and the emotion reported plainly. First person, the trader's own voice, straightforward. Compress any rambling into a concise factual summary." },
+  analyst: { label: 'Analyst', emoji: '📈', text:
+    "Style: a dispassionate performance analyst. Objective and process-focused, unemotional in tone but precise about the trader's actions and stated emotions. Emphasize decision quality and plan adherence over the win/loss outcome. First person, the trader's own voice, measured and structured. Compress any rambling into a precise analytical summary." }
+};
+const STYLE_DEFAULT = STYLE_PRESETS.military.text;
 function debriefStyle() { return (store.get('tape.style', '') || '').trim() || STYLE_DEFAULT; }
 
 // ---- Offline condenser: turns a rambling debrief into terse military-style lines ----
@@ -2465,9 +2471,26 @@ $('saveKey').onclick = () => {
   $('keyStatus').textContent = $('apiKey').value.trim() ? 'Saved ✓ Claude features on' : 'Cleared — using built-in engine';
   toast('Saved');
 };
+function renderStyleChips() {
+  const el = $('styleChips'); if (!el) return;
+  const cur = (store.get('tape.style', '') || '').trim();
+  let matched = '';
+  for (const k in STYLE_PRESETS) if ((cur || STYLE_DEFAULT) === STYLE_PRESETS[k].text) matched = k;
+  el.innerHTML = Object.entries(STYLE_PRESETS).map(([k, p]) =>
+    '<button data-k="' + k + '" class="' + (matched === k ? 'active' : '') + '">' + p.emoji + ' ' + p.label + '</button>').join('') +
+    '<button data-k="custom" class="' + (matched ? '' : 'active') + '">✎ Custom</button>';
+  el.querySelectorAll('button').forEach(b => b.onclick = () => {
+    if (b.dataset.k === 'custom') { $('styleBox').focus(); return; }
+    const p = STYLE_PRESETS[b.dataset.k];
+    store.set('tape.style', p.text);
+    $('styleBox').value = p.text;
+    renderStyleChips();
+    toast(p.label + ' style ✓');
+  });
+}
 $('styleBox').value = store.get('tape.style', '') || STYLE_DEFAULT;
-$('saveStyle').onclick = () => { store.set('tape.style', $('styleBox').value.trim()); toast('Summary style saved ✓'); };
-$('resetStyle').onclick = () => { store.set('tape.style', ''); $('styleBox').value = STYLE_DEFAULT; toast('Reset to military default'); };
+renderStyleChips();
+$('saveStyle').onclick = () => { store.set('tape.style', $('styleBox').value.trim()); renderStyleChips(); toast('Custom style saved ✓'); };
 $('loadDemo').onclick = loadDemo;
 $('exportCsv').onclick = exportCsv;
 $('exportJson').onclick = () => {
